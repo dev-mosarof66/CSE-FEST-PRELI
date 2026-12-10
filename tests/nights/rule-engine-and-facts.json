@@ -109,7 +109,7 @@
       "status": 200,
       "body": {
         "decision": "DECLINE",
-        "reason_codes": ["SOCIAL_ENGINEERING_SCAM", "ACCOUNT_TAKEOVER"],
+        "reason_codes": ["ACCOUNT_TAKEOVER"],
         "matched_rules": ["R-A", "R-B", "R-C", "R-D"],
         "actions": [],
         "balance_after": 100000,

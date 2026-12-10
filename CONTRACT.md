@@ -165,7 +165,7 @@ Operators:
 **Decision from matches** (our reading, A1):
 - No match → `default.decision`, `[default.reason]`.
 - Otherwise the decision is the most severe matched one: DECLINE > HOLD > APPROVE.
-- `reason_codes` are the matched rules' reasons in evaluation order, de-duplicated, with NONE dropped; `["NONE"]` if that leaves nothing.
+- `reason_codes` are the reasons of the matched rules whose decision is that winning decision, in evaluation order, de-duplicated, with NONE dropped; `["NONE"]` if that leaves nothing.
 - `matched_rules` are the matched ids in evaluation order.
 
 ## 8. Facts (RL §1.5, §2)
@@ -267,7 +267,7 @@ Any other window (for example `f.out_count_40m`) is **not defined**, so it count
 
 ## 10. Ambiguities and our readings (change in a PR if the team disagrees)
 
-- **A1:** Several rules match. Decision = the most severe matched (DECLINE > HOLD > APPROVE). reason_codes = the matched reasons in order, de-duplicated, without NONE.
+- **A1:** Several rules match. Decision = the most severe matched (DECLINE > HOLD > APPROVE). reason_codes = the reasons of the matched rules whose decision is the winning decision, in order, de-duplicated, without NONE (confirmed by the organisers on 10 Dec; matched_rules still lists every matched rule).
 - **A2:** Gap timer. It starts when we first find ourselves waiting on a missing seq while a later one is buffered. It restarts for the next missing seq after a give-up.
 - **A3:** Duplicate detection ignores `received_at`.
 - **A4:** `facts` key order follows the first read of each fact in evaluation order (that matches Night 0). Order isn't graded anyway, since every value is checked separately.

@@ -99,8 +99,11 @@ export function evaluate(rules, defaultOutcome, event, session) {
     if (SEVERITY[r.then.decision] > SEVERITY[decision]) decision = r.then.decision;
   }
 
+  // Organisers' clarification (10 Dec): reason_codes come only from matched rules whose
+  // decision is the winning decision, in evaluation order. matched_rules still lists all.
   const reasons = [];
   for (const r of matched) {
+    if (r.then.decision !== decision) continue;
     const reason = r.then.reason;
     if (reason && reason !== 'NONE' && !reasons.includes(reason)) reasons.push(reason);
   }
