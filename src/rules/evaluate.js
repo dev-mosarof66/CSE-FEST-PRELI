@@ -1,9 +1,120 @@
-// OWNER: Mosarof. CONTRACT.md §7: strict-type leaf ops, missing semantics, priority/id order, stop, combine.
+// Condition evaluation (CONTRACT.md §7): strict-type leaf ops, missing semantics, NFC,
+// priority/id ordering, stop, and combining matches into a decision.
+
+import { computeFact, buildFacts } from './facts.js';
+
+const MISSING = undefined;
+
+function getFact(fact, event, session) {
+  if (fact.startsWith('event.')) {
+    let cur = event;
+    for (const key of fact.slice(6).split('.')) {
+      if (cur === null || typeof cur !== 'object' || Array.isArray(cur)) return MISSING;
+      cur = cur[key];
+      if (cur === undefined) return MISSING;
+    }
+    return cur === null ? MISSING : cur;
+  }
+  return computeFact(fact, event, session);
+}
+
+function sameType(a, b) {
+  return typeof a === typeof b;
+}
+
+function nfcLower(s) {
+  return s.normalize('NFC').toLowerCase();
+}
+
+function applyOp(op, fv, value) {
+  if (op === 'is_missing') return fv === MISSING;
+  if (fv === MISSING) return false;
+  switch (op) {
+    case 'eq': return sameType(fv, value) && fv === value;
+    case 'neq': return sameType(fv, value) ? fv !== value : false;
+    case 'gt': return typeof fv === 'number' && typeof value === 'number' && fv > value;
+    case 'gte': return typeof fv === 'number' && typeof value === 'number' && fv >= value;
+    case 'lt': return typeof fv === 'number' && typeof value === 'number' && fv < value;
+    case 'lte': return typeof fv === 'number' && typeof value === 'number' && fv <= value;
+    case 'in':
+      return Array.isArray(value) && value.some((el) => sameType(el, fv) && el === fv);
+    case 'not_in':
+      return Array.isArray(value) && !value.some((el) => sameType(el, fv) && el === fv);
+    case 'contains_any':
+      if (typeof fv !== 'string' || !Array.isArray(value)) return false;
+      return value.some((el) => typeof el === 'string' && nfcLower(fv).includes(nfcLower(el)));
+    default:
+      return false;
+  }
+}
+
+function evalCond(cond, event, session) {
+  if (!cond || typeof cond !== 'object') return false;
+  if (typeof cond.fact === 'string') {
+    return applyOp(cond.op, getFact(cond.fact, event, session), cond.value);
+  }
+  if (Array.isArray(cond.all)) return cond.all.every((c) => evalCond(c, event, session));
+  if (Array.isArray(cond.any)) return cond.any.some((c) => evalCond(c, event, session));
+  if (cond.not) return !evalCond(cond.not, event, session);
+  return false;
+}
+
+const SEVERITY = { APPROVE: 0, HOLD: 1, DECLINE: 2 };
+
+function orderRules(rules) {
+  return rules
+    .filter((r) => r.enabled !== false)
+    .slice()
+    .sort((a, b) => (a.priority - b.priority) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
 
 /**
- * @returns {{decision:string, reason_codes:string[], matched_rules:string[], freeze:boolean, facts:object}}
+ * @returns {{decision, reason_codes, matched_rules, freeze, facts}}
  */
 export function evaluate(rules, defaultOutcome, event, session) {
-  // STUB
-  return { decision: defaultOutcome.decision, reason_codes: [defaultOutcome.reason], matched_rules: [], freeze: false, facts: {} };
+  const facts = buildFacts(rules, event, session);
+  const ordered = orderRules(rules);
+
+  const matched = [];
+  for (const r of ordered) {
+    if (evalCond(r.when, event, session)) {
+      matched.push(r);
+      if (r.stop) break;
+    }
+  }
+
+  if (matched.length === 0) {
+    const reason = defaultOutcome.reason;
+    return {
+      decision: defaultOutcome.decision,
+      reason_codes: [reason],
+      matched_rules: [],
+      freeze: false,
+      facts,
+    };
+  }
+
+  let decision = 'APPROVE';
+  for (const r of matched) {
+    if (SEVERITY[r.then.decision] > SEVERITY[decision]) decision = r.then.decision;
+  }
+
+  const reasons = [];
+  for (const r of matched) {
+    const reason = r.then.reason;
+    if (reason && reason !== 'NONE' && !reasons.includes(reason)) reasons.push(reason);
+  }
+  const reason_codes = reasons.length ? reasons : ['NONE'];
+
+  const freeze = matched.some((r) => r.then.decision === 'DECLINE' && r.then.freeze === true);
+
+  return {
+    decision,
+    reason_codes,
+    matched_rules: matched.map((r) => r.id),
+    freeze,
+    facts,
+  };
 }
+
+export const _test = { evalCond, applyOp, getFact };
