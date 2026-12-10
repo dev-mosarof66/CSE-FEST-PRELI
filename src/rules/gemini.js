@@ -129,7 +129,13 @@ const MODELS = [MODEL, ...(process.env.GEMINI_FALLBACK_MODELS ?? 'gemini-3.1-fla
   .filter((m, i, a) => a.indexOf(m) === i);
 
 // Grok (xAI), second provider: XAI_API_KEY (or GROK_API_KEY). Responses API, reasoning off on grok-4.3.
-const GROK_KEY = () => process.env.XAI_API_KEY || process.env.GROK_API_KEY || '';
+// Groq keys start with "gsk_"; xAI (Grok) keys with "xai-". A gsk_ key under GROK_API_KEY / XAI_API_KEY is treated as Groq.
+const rawGrokish = () => [process.env.XAI_API_KEY, process.env.GROK_API_KEY].filter(Boolean);
+const GROK_KEY = () => rawGrokish().find((k) => !k.startsWith('gsk_')) || '';
+const GROQ_KEY = () => process.env.GROQ_API_KEY || rawGrokish().find((k) => k.startsWith('gsk_')) || '';
+const GROQ_MODELS = (process.env.GROQ_MODELS || 'openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b').split(',').map((s) => s.trim()).filter(Boolean);
+const GROQ_URL = process.env.GROQ_BASE_URL || 'https://api.groq.com/openai/v1';
+const GROQ_EFFORT = process.env.GROQ_REASONING ?? 'low'; // low | medium | high | off (= don't send)
 const GROK_MODEL = process.env.GROK_MODEL || 'grok-4.3';
 const GROK_EFFORT = process.env.GROK_REASONING ?? 'none'; // none | low | medium | high | off (= don't send)
 const GROK_URL = process.env.GROK_BASE_URL || 'https://api.x.ai/v1';
@@ -169,6 +175,26 @@ async function callGrok(model, contents, ms) {
   return parseAnswer(answer);
 }
 
+async function callGroq(model, contents, ms) {
+  const body = {
+    model,
+    temperature: 0,
+    max_completion_tokens: Number(process.env.GROQ_MAX_TOKENS) || 4000,
+    response_format: { type: 'json_object' },
+    messages: [{ role: 'system', content: PROMPT }, { role: 'user', content: contents }],
+  };
+  if (GROQ_EFFORT !== 'off' && model.startsWith('openai/gpt-oss')) body.reasoning_effort = GROQ_EFFORT;
+  const res = await fetch(`${GROQ_URL}/chat/completions`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${GROQ_KEY()}` },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(Math.max(500, ms)),
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(`${res.status} ${text.slice(0, 160)}`);
+  return parseAnswer(JSON.parse(text).choices?.[0]?.message?.content);
+}
+
 // OpenRouter, third provider: OPENROUTER_API_KEY. OpenAI-style chat completions; "models" is its own fallback list.
 const OR_KEY = () => process.env.OPENROUTER_API_KEY || '';
 const OR_MODELS = (process.env.OPENROUTER_MODELS || 'google/gemini-3.5-flash-lite,anthropic/claude-haiku-5.5').split(',').map((s) => s.trim()).filter(Boolean);
@@ -200,9 +226,10 @@ async function callOpenRouter(contents, ms) {
 /** Providers in order (LLM_ORDER, default "gemini,grok,openrouter"); only those with credentials. */
 function providers() {
   const list = [];
-  for (const name of (process.env.LLM_ORDER || 'gemini,grok,openrouter').split(',').map((s) => s.trim().toLowerCase())) {
+  for (const name of (process.env.LLM_ORDER || 'gemini,grok,groq,openrouter').split(',').map((s) => s.trim().toLowerCase())) {
     if (name === 'gemini' && client()) for (const m of MODELS) list.push({ name: `gemini ${m}`, call: (c, ms) => callGemini(m, c, ms) });
     if (name === 'grok' && GROK_KEY()) list.push({ name: `grok ${GROK_MODEL}`, call: (c, ms) => callGrok(GROK_MODEL, c, ms) });
+    if (name === 'groq' && GROQ_KEY()) for (const m of GROQ_MODELS) list.push({ name: `groq ${m}`, call: (c, ms) => callGroq(m, c, ms) });
     if (name === 'openrouter' && OR_KEY()) list.push({ name: `openrouter ${OR_MODELS[0]}`, call: (c, ms) => callOpenRouter(c, ms) });
   }
   return list;
