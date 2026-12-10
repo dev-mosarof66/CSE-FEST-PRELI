@@ -21,18 +21,33 @@ const REASONS = [
   [/\bno fraud reason\b/i, 'NONE'],
 ];
 
+const OBJ = '(?:it|this|them|this one|the (?:transfer|payment|transaction|event|money|cash-?out|card payment|bill payment))';
+// Outcome verbs with their object (or passive): "decline it", "hold it for the analysts", "it is declined".
+const VERBS_STRONG = [
+  ['DECLINE', new RegExp(`\\bdeclin(?:e|es|ing)\\s+${OBJ}\\b|\\b(?:is|be|gets?|got|was)\\s+declined\\b`, 'i')],
+  ['HOLD', new RegExp(`\\bhold(?:s|ing)?\\s+${OBJ}\\b|\\b(?:is|be|gets?|got|was)\\s+held\\b|\\bhold(?:s|ing)?\\b[^.,;]*\\bfor the analysts\\b`, 'i')],
+  ['APPROVE', new RegExp(`\\bapprov(?:e|es|ing)\\s+${OBJ}\\b|\\b(?:is|be|gets?|got|was)\\s+approved\\b`, 'i')],
+];
 const VERBS = [
   ['DECLINE', /\bdeclin(?:e|es|ed|ing)\b/i],
   ['HOLD', /\b(?:hold(?:s|ing)?|held)\b/i],
   ['APPROVE', /\bapprov(?:e|es|ed|ing)\b/i],
 ];
 
-function parseOutcome(text) {
+function firstVerb(text, table) {
   let best = null;
-  for (const [d, re] of VERBS) {
+  for (const [d, re] of table) {
     const m = re.exec(text);
     if (m && (best === null || m.index < best.idx)) best = { d, idx: m.index };
   }
+  return best;
+}
+
+const STOP_RE = /(?:don'?t|do not|doesn'?t|does not|never|not|without)\s+check(?:ing|s)?\s+any\s+(?:further|more|other)\s+rules/i;
+const CONTINUE_RE = /\b(?:keep|keeps|keeping|continue|continues|continuing)\s+(?:on\s+)?checking\s+the\s+rest\b/i;
+
+function parseOutcome(text) {
+  const best = firstVerb(text, VERBS_STRONG) || firstVerb(text, VERBS);
   if (!best) return null;
 
   let reason = 'NONE';
@@ -41,8 +56,8 @@ function parseOutcome(text) {
   const freeze = /\bfreez(?:e|es|ing)\s+the account\b|\bthe account (?:is|gets|will be) frozen\b/i.test(text);
 
   let stop = false;
-  if (/(?:don'?t|do not|never)\s+check\s+any\s+(?:further|more|other)\s+rules/i.test(text)) stop = true;
-  else if (/\b(?:keep|continue)\s+checking\s+the\s+rest\b/i.test(text)) stop = false;
+  if (STOP_RE.test(text)) stop = true;
+  else if (CONTINUE_RE.test(text)) stop = false;
 
   return { decision: best.d, reason, freeze: best.d === 'DECLINE' ? freeze : false, stop };
 }
@@ -61,8 +76,9 @@ function outsideQuotes(s, fn) {
 function stripOutcome(text) {
   return outsideQuotes(` ${text} `, (t) => {
     let s = t;
-    // bridges that introduce a spoken list
-    s = s.replace(/\b(?:when|if|where)?\s*(two|three|four|five|six) things (?:come together|are (?:all )?true|all hold|happen(?: together)?|are met)\s*:?/gi, ' $1 things: ');
+    // bridges that introduce a spoken list ("hold" here means "are true", not the outcome)
+    s = s.replace(/\b(?:when|if|where)?\s*(?:these\s+|the following\s+)?(two|three|four|five|six) things\s*(?:all\s+)?(?:(?:come together|are (?:all )?true|hold|happen(?: together)?|are (?:all )?met|apply)\s*:?|:)/gi, ' $1 things: ');
+    s = s.replace(/\b(all of (?:these|the following)|any one of (?:these|the following)|any of (?:these|the following)|each of (?:these|the following)|every one of (?:these|the following))\s+(?:things\s+)?(?:all\s+)?(?:hold|holds|are true|is true|apply|applies|are met|is met)\s*:/gi, '$1:');
     // passive decision forms
     s = s.replace(/\b(?:it|this|the (?:transfer|payment|transaction|event|money))\s+(?:is|gets|should be|must be|will be)\s+(?:declined|held|approved)(?:\s+for the analysts)?/gi, ' ');
     // active decision forms
@@ -75,11 +91,12 @@ function stripOutcome(text) {
     s = s.replace(/,?\s*(?:and\s+)?(?:also\s+)?freez(?:e|es|ing)\s+the account\b/gi, ' ');
     s = s.replace(/,?\s*(?:and\s+)?the account (?:is|gets|will be) frozen\b/gi, ' ');
     // stop / continue
-    s = s.replace(/,?\s*(?:and\s+)?(?:don'?t|do not|never)\s+check\s+any\s+(?:further|more|other)\s+rules\b/gi, ' ');
-    s = s.replace(/,?\s*(?:and\s+)?(?:keep|continue)\s+checking\s+the\s+rest(?:\s+of the rules)?\b/gi, ' ');
+    s = s.replace(/,?\s*(?:and\s+)?(?:don'?t|do not|doesn'?t|does not|never|not|without)\s+check(?:ing|s)?\s+any\s+(?:further|more|other)\s+rules\b/gi, ' ');
+    s = s.replace(/,?\s*(?:and\s+)?(?:keep|keeps|keeping|continue|continues|continuing)\s+(?:on\s+)?checking\s+the\s+rest(?:\s+of the rules)?\b/gi, ' ');
     s = s.replace(/\b(?:once|if|when)\s+(?:that|this|it|the rule)\s+matches,?/gi, ' ');
     // filler that joins a group to what came before
     s = s.replace(/\bon top of (?:both|all|each) of (?:those|these|that|them),?/gi, ' ');
+    s = s.replace(/\bon top of (?:that|this|those|these),?/gi, ' ');
     s = s.replace(/\bin addition(?: to (?:those|that|both))?,?/gi, ' ');
     // sentence periods (not decimal — numbers are whole)
     s = s.replace(/\.(?=\s|$)/g, ' ');
@@ -177,7 +194,7 @@ function parseScalar(raw) {
   let m;
   if ((m = /^the string\s+"([^"]*)"/i.exec(s))) return m[1];
   if ((m = /^"([^"]*)"/.exec(s))) return m[1];
-  if ((m = /^(?:the number\s+)?(-?\d+)\b/i.exec(s))) return Number(m[1]);
+  if ((m = /^(?:the number\s+)?(-?\d+)\b(?![-+])/i.exec(s))) return Number(m[1]);
   if ((m = /^(true|false)\b/i.exec(s))) return m[1].toLowerCase() === 'true';
   if ((m = /^null\b/i.exec(s))) return null;
   if ((m = /"([^"]*)"/.exec(s))) return m[1];
@@ -403,7 +420,7 @@ function matchFeature(low) {
 
 /** "minutes since the latest X" features. */
 function matchMinsSince(low) {
-  if (/\bsim\b.*\bswap|\bswap(?:ped)?\b.*\bsim\b|\bsim[- ]swap/.test(low)) return 'f.mins_since_sim_swap';
+  if (/\bsim\b.*\bswap|\bswap(?:ped)?\b.*\bsim\b|\bsim[- ]swap|\bsim(?: card)?\b.*\breplac/.test(low)) return 'f.mins_since_sim_swap';
   // Only genuine elapsed-time wording. "in the N minutes before this one" is a WINDOW, not "since".
   const sinceWords = /\bago\b|\bsince\b|\bminutes? (?:have |had )?(?:passed|gone by|elapsed)\b/.test(low);
   if (!sinceWords) return null;
@@ -424,7 +441,7 @@ function matchLatest(low) {
     return 'f.last_memo';
   }
   if (/\bpassword reset\b|\breset\b/.test(low) && /\bmethod\b|\bhow\b|\bby\b|\bvia\b|\bthrough\b|\bdone\b/.test(low)) return 'f.last_reset_method';
-  if (/\bdevice change\b|\bchanged\b/.test(low) && /\bnew device\b|\bchanged to\b|\bmoved to\b|\bdevice (?:id|it)\b/.test(low)) return 'f.new_device';
+  if (/\bdevice change\b|\bchanged\b/.test(low) && /\bnew device\b|\bchanged? (?:was |is )?to\b|\bmoved to\b|\bdevice (?:id|it)\b/.test(low)) return 'f.new_device';
   return null;
 }
 
@@ -452,7 +469,7 @@ function resolveFact(phrase) {
 
   // 4) other built-ins
   if (/\bcould still spend\b|\bavailable balance\b|\baccount balance\b|\bthe balance\b|\bbalance (?:of|on|in) the account\b/.test(low)) return 'account.balance';
-  if (/\bper ?cent\b|%/.test(low) && /\bmonthly\b|\bmonth\b/.test(low)) return 'txn.amount_pct_of_monthly_avg';
+  if (/\bper ?cent(?:age)?\b|%/.test(low) && /\bmonthly\b|\bmonth\b/.test(low)) return 'txn.amount_pct_of_monthly_avg';
   if (/\bhour\b/.test(low)) return 'txn.hour';
   if (/\b(?:home|usual) (?:city|district|place|area|geo|location)\b|\bat home\b|\baway from home\b|\bwhere (?:they|the customer) usually\b/.test(low) && !/"/.test(phrase)) return 'txn.geo_is_home';
 
@@ -478,7 +495,7 @@ function resolveFact(phrase) {
   if (/\bmerchant'?s? country\b|\bcountry of the merchant\b|\bmerchant (?:is )?(?:based|located) in\b/.test(low)) return 'event.merchant.country';
   if (/\bmerchant'?s? category\b|\bwhat the merchant sells\b|\bmerchant sells\b|\bkind of merchant\b/.test(low)) return 'event.merchant.category';
   if (/\bmerchant\b/.test(low)) return 'event.merchant.id';
-  if (/\bbiller\b|\bkind of bill\b|\bbill category\b|\bwhat kind of bill\b/.test(low)) return 'event.biller_category';
+  if (/\bbiller\b|\bkind of bill\b|\bbill category\b|\bwhat kind of bill\b|\bbill (?:is |was )?for\b|\bbill type\b|\btype of bill\b/.test(low)) return 'event.biller_category';
   if (/\bsource country\b|\bcountry (?:it|the remittance|the money) came from\b|\bremittance came from\b|\bsent from abroad\b/.test(low)) return 'event.source_country';
   if (/\bwho paid the salary\b|\bsalary (?:source|payer)\b|\bpaid by\b|\bemployer\b/.test(low)) return 'event.source';
   if (/\breset method\b|\bmethod\b|\breset (?:by|via|through)\b/.test(low)) return 'event.method';
@@ -488,8 +505,8 @@ function resolveFact(phrase) {
   if (/\blast active\b|\blast activity\b|\binactive\b|\bdormant\b|\bdays since .*active\b/.test(low)) return 'event.customer.last_active_days';
   if (/\baverage monthly\b|\bmonthly average\b/.test(low)) return 'event.customer.avg_monthly_out';
   if (/\b(?:home|usual) (?:city|district|geo)\b/.test(low)) return 'event.customer.home_geo';
-  if (/\bcustomer (?:id|is)\b/.test(low) && /"C-/.test(phrase)) return 'event.customer.id';
-  if (/\bown account\b|\baccount id\b|\bfrom account\b/.test(low)) return 'event.account_id';
+  if (/\bcustomer(?:'s)? (?:id|is)\b/.test(low) && /"C-/.test(phrase)) return 'event.customer.id';
+  if (/\bown account\b|\baccount id\b|\bfrom account\b/.test(low) || /\baccount (?:is|was) "A-/i.test(phrase)) return 'event.account_id';
   if (/\blog(?:in|ged in)? (?:worked|succeeded|was successful)\b|\bsuccess\b/.test(low)) return 'event.success';
   if (/\bdevice\b/.test(low)) return 'event.device_id';
   if (/\bgeo\b|\bcity\b|\bdistrict\b|\bmade (?:in|from)\b|\bwhere (?:the|this) (?:event|transfer|payment|cash-?out) (?:was|is) made\b/.test(low)) return 'event.geo';
