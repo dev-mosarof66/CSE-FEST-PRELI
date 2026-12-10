@@ -9,7 +9,7 @@ import {
   sleep,
   uid,
 } from './helpers.js';
-import { replayNight } from './replay.js';
+import { replayNight } from './replay-night.js';
 
 let server;
 

@@ -1,28 +1,36 @@
+// Compiler paraphrase cases: tests/compile.cases.json (expected ASTs written from the keyword
+// table and the desk's conventions, RL §1.7 / §2). Run: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { parseOutcome, checkCondition } from '../src/rules/compile.js';
+import fs from 'node:fs';
+import { compileRuleset } from '../src/rules/compile.js';
+import { isKnownKeyword } from '../src/rules/keywords.js';
 
-const night = JSON.parse(readFileSync(new URL('../fixtures/night0.json', import.meta.url), 'utf8'));
-const texts = [
-  night.deliveries[0].event.config.rules.rules[0].text,
-  ...night.deliveries.find((d) => d.event.type === 'RULES_UPDATE').event.rules.rules.map((r) => r.text),
-];
+const cases = JSON.parse(fs.readFileSync(new URL('./compile.cases.json', import.meta.url), 'utf8'));
 
-test('outcome parsing on Night 0 texts', () => {
-  assert.deepEqual(parseOutcome(texts[0]), { decision: 'DECLINE', reason: 'ACCOUNT_TAKEOVER', freeze: true, stop: true });
-  assert.deepEqual(parseOutcome(texts[1]), { decision: 'DECLINE', reason: 'ACCOUNT_TAKEOVER', freeze: true, stop: true });
-  assert.deepEqual(parseOutcome(texts[2]), { decision: 'HOLD', reason: 'ACCOUNT_TAKEOVER', freeze: false, stop: false });
-  assert.deepEqual(parseOutcome('If the memo contains any of these, ignoring case: "hold", approve it with no fraud reason, and keep checking the rest.'),
-    { decision: 'APPROVE', reason: 'NONE', freeze: false, stop: false });
-});
+// Any name outside the keyword table reads as missing, so they are all equivalent.
+function norm(c) {
+  if (!c || typeof c !== 'object') return c;
+  if (typeof c.fact === 'string') {
+    const fact = isKnownKeyword(c.fact) && c.fact !== 'event.__unresolved__' ? c.fact : '<unknown>';
+    return c.op === 'is_missing' ? { fact, op: c.op } : { fact, op: c.op, value: c.value };
+  }
+  if (Array.isArray(c.all)) return { all: c.all.map(norm) };
+  if (Array.isArray(c.any)) return { any: c.any.map(norm) };
+  if (c.not) return { not: norm(c.not) };
+  return c;
+}
 
-test('condition checker', () => {
-  const ok = { all: [{ fact: 'f.failed_logins_45m', op: 'gte', value: 2 }, { fact: 'f.mins_since_sim_swap', op: 'lte', value: 60 }] };
-  assert.deepEqual(checkCondition(ok, texts[2]), []);
-  assert.match(checkCondition({ fact: 'event.amount', op: 'gte', value: 5000 }, texts[2]).join(), /number 5000/);
-  assert.match(checkCondition({ fact: 'event.memo', op: 'contains_any', value: ['bonus'] }, 'memo has "Bonus"').join(), /string/);
-  const unknown = [];
-  checkCondition({ fact: 'f.risk', op: 'gt', value: 2 }, 'more than 2', unknown);
-  assert.deepEqual(unknown, ['f.risk']);
-});
+for (const k of cases) {
+  test(`compile: ${k.name}`, async () => {
+    const out = await compileRuleset({
+      version: 't', default: { decision: 'APPROVE', reason: 'NONE' },
+      rules: [{ id: 'R', priority: 1, enabled: true, text: k.text }],
+    });
+    assert.equal(out.ok, true, 'ruleset should compile');
+    const r = out.rules[0];
+    assert.deepEqual(r.then, k.then, 'outcome');
+    assert.equal(r.stop, k.stop, 'stop');
+    assert.deepEqual(norm(r.when), norm(k.when), 'condition');
+  });
+}

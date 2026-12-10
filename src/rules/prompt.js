@@ -119,6 +119,19 @@ f.out_sum_15m, f.out_sum_30m, f.out_sum_60m, f.out_sum_90m
 f.out_sum_30m_inc     sum of amounts of outgoing payments of the same account in the 30 minutes before; current event also counts
 f.tr_max_60m          largest amount among transfers of the same account in the 60 minutes before
 
+CONFUSABLE KEYWORDS - check the exact event kinds, key and "current event" wording before choosing:
+- "the memo of the latest earlier transfer" (transfers ONLY) -> f.last_memo.
+  "the memo of the latest earlier transfer or MFS cash-out" -> f.last_out_memo. Never pick f.last_out_memo unless cash-outs are named.
+- sum of outgoing payments in the 30 minutes before: current event does not count -> f.out_sum_30m; current event also counts -> f.out_sum_30m_inc.
+- different sending accounts to the same payee account in the 60 minutes before: current event also counts -> f.senders_to_cp_60m; does not count -> f.payers_60m.
+- outgoing payments of the same account: 60 minutes -> f.out_cnt_60m; 10/15/20/25/30 minutes -> f.out_count_{N}m.
+- failed logins of the same customer: 25 minutes -> f.failed_25m; 20/30/45/60 minutes -> f.failed_logins_{N}m; failed logins of the same DEVICE in 30 minutes -> f.dev_fail_30m.
+- MFS cash-outs: same CUSTOMER in 60 minutes -> f.cash_count_60m; same ACCOUNT in 10 minutes -> f.cashouts_10m.
+- card payments of the same card: 5 -> f.card_cnt_5m, 10 -> f.card_count_10m, 15 -> f.card_txn_15m, 30 -> f.card_30m minutes.
+- largest transfer amount (transfers only, same account, 60 min) -> f.tr_max_60m; largest MFS cash-out (45 min) -> f.cash_max_45m;
+  largest card payment: 30 min, current not counted -> f.card_max_30m; 120 min, current also counts -> f.card_max_120m.
+A keyword must count exactly the event kinds the text names: no more and no fewer.
+
 EXAMPLES (each ANSWER is one entry of the "rules" array, without "n")
 RULE TEXT: Decline it as an account takeover and freeze the account when three things come together: the customer's latest SIM swap was 60 minutes ago or less, it's a transfer to a payee this customer has never paid before, and either the amount is at least 50000 Taka or this account already made at least 1 outgoing payment (a transfer, MFS cash-out, card payment or bill payment) in the 10 minutes before this one. Once that matches, don't check any further rules.
 ANSWER: {"when":{"all":[{"fact":"f.mins_since_sim_swap","op":"lte","value":60},{"fact":"counterparty.is_new","op":"eq","value":true},{"any":[{"fact":"event.amount","op":"gte","value":50000},{"fact":"f.out_count_10m","op":"gte","value":1}]}]},"then":{"decision":"DECLINE","reason":"ACCOUNT_TAKEOVER","freeze":true},"stop":true}

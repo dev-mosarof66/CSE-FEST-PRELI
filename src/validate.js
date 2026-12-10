@@ -28,6 +28,7 @@ function field(obj, key, kind) {
     case 'string': return isStr(v) ? null : INVALID;
     case 'posint': return isInt(v) && v > 0 ? null : INVALID;
     case 'int': return isInt(v) ? null : INVALID;
+    case 'nonneg': return isInt(v) && v >= 0 ? null : INVALID;
     case 'bool': return isBool(v) ? null : INVALID;
     case 'ts': return isStr(v) && isValidTs(v) ? null : INVALID;
     default: return null;
@@ -53,9 +54,9 @@ function customer(c) {
     field(c, 'id', 'string'),
     enumField(c, 'segment', SEGMENTS),
     enumField(c, 'age_band', AGE_BANDS),
-    field(c, 'account_age_days', 'int'),
-    field(c, 'last_active_days', 'int'),
-    field(c, 'avg_monthly_out', 'int'),
+    field(c, 'account_age_days', 'nonneg'),
+    field(c, 'last_active_days', 'nonneg'),
+    field(c, 'avg_monthly_out', 'nonneg'),
     field(c, 'home_geo', 'string'),
   );
 }
@@ -113,7 +114,7 @@ function accountsArray(cfg) {
     const e = first(
       field(a, 'account_id', 'string'),
       field(a, 'customer_id', 'string'),
-      field(a, 'balance', 'int'),
+      field(a, 'balance', 'nonneg'),
     );
     if (e) return e;
   }
@@ -127,8 +128,8 @@ function config(e) {
   return first(
     field(cfg, 'night_start', 'ts'),
     field(cfg, 'night_end', 'ts'),
-    field(cfg, 'hold_capacity_per_hour', 'int'),
-    field(cfg, 'gap_timeout_ms', 'int'),
+    field(cfg, 'hold_capacity_per_hour', 'nonneg'),
+    field(cfg, 'gap_timeout_ms', 'nonneg'),
     accountsArray(cfg),
     absent(cfg.rules) ? MISSING : (typeof cfg.rules !== 'object' || Array.isArray(cfg.rules) ? INVALID : null),
   );
