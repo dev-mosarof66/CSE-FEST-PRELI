@@ -139,7 +139,7 @@ const TYPE_RULES = {
   SESSION_START: (e) => config(e),
   RULES_UPDATE: (e) => (absent(e.rules) ? MISSING : (typeof e.rules !== 'object' || Array.isArray(e.rules) ? INVALID : null)),
   SESSION_END: () => null,
-  ANALYST_VERDICT: (e) => first(field(e, 'ref_seq', 'int'), enumField(e, 'verdict', VERDICTS)),
+  ANALYST_VERDICT: (e) => first(field(e, 'ref_seq', 'posint'), enumField(e, 'verdict', VERDICTS)),
   LOGIN: (e) => first(customer(e.customer), field(e, 'device_id', 'string'), field(e, 'geo', 'string'), field(e, 'success', 'bool')),
   SIM_SWAP: (e) => customer(e.customer),
   DEVICE_CHANGE: (e) => first(customer(e.customer), field(e, 'old_device_id', 'string'), field(e, 'new_device_id', 'string')),
