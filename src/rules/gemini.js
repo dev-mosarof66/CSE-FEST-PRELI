@@ -80,6 +80,27 @@ const ENUM_WORDS = new Set([
   'LOGIN', 'DEVICE_CHANGE', 'SIM_SWAP', 'PASSWORD_RESET', 'BENEFICIARY_ADD', 'TRANSFER', 'MFS_CASHOUT', 'CARD_TXN',
   'BILL_PAY', 'SALARY_CREDIT', 'REMITTANCE_IN', 'ANALYST_VERDICT', 'RULES_UPDATE', 'SESSION_START', 'SESSION_END',
 ]);
+// Every event.* keyword of the table (RL §2). Any other event.* path is not a keyword.
+const EVENT_FIELDS = new Set([
+  'type', 'amount', 'account_id', 'customer.id', 'customer.segment', 'customer.age_band', 'customer.account_age_days',
+  'customer.last_active_days', 'customer.avg_monthly_out', 'customer.home_geo', 'geo', 'device_id', 'rail', 'memo',
+  'counterparty.account_id', 'counterparty.bank', 'counterparty.name', 'counterparty.first_seen', 'agent_id', 'card_id',
+  'merchant.id', 'merchant.category', 'merchant.country', 'entry_mode', 'biller_category', 'source', 'source_country',
+  'success', 'old_device_id', 'new_device_id', 'method', 'beneficiary.account_id', 'beneficiary.bank', 'beneficiary.name',
+  'ref_seq', 'verdict',
+].map((p) => `event.${p}`));
+const ALL_KEYWORDS = [...KEYWORDS, ...EVENT_FIELDS];
+const lastSeg = (k) => k.slice(k.lastIndexOf('.') + 1);
+
+/** A model sometimes gives a table keyword under the wrong prefix (f.mins_since_beneficiary_add,
+ *  event.new_device, event.home_geo). If exactly one table keyword fits, return it; otherwise null. */
+export function repairFact(fact) {
+  if (EVENT_FIELDS.has(`event.${fact}`)) return `event.${fact}`;
+  const seg = lastSeg(fact);
+  const hits = ALL_KEYWORDS.filter((k) => lastSeg(k) === seg);
+  return hits.length === 1 ? hits[0] : null;
+}
+
 const isPrim = (v) => v === null || ['string', 'number', 'boolean'].includes(typeof v);
 
 /** Returns a list of problems (empty = ok). Collects unknown facts separately. */
@@ -98,7 +119,10 @@ export function checkCondition(cond, text, unknown = [], depth = 0) {
     const { fact, op, value } = c;
     if (typeof fact !== 'string' || !fact) { problems.push('leaf without fact'); return; }
     if (!OPS.has(op)) { problems.push(`unknown op ${op}`); return; }
-    if (!KEYWORDS.has(fact) && !fact.startsWith('event.')) unknown.push(fact);
+    if (!KEYWORDS.has(fact) && !EVENT_FIELDS.has(fact)) {
+      const fixed = repairFact(fact);
+      if (fixed) c.fact = fixed; else unknown.push(fact);
+    }
     const checkNum = (n) => { if (!new RegExp(`(^|[^\\d])${String(n).replace('-', '\\-')}([^\\d]|$)`).test(text)) problems.push(`number ${n} is not in the text`); };
     const checkStr = (s) => { if (s !== '' && !ENUM_WORDS.has(s) && !text.includes(s)) problems.push(`string "${s}" is not in the text`); };
     if (['gt', 'gte', 'lt', 'lte'].includes(op)) {
