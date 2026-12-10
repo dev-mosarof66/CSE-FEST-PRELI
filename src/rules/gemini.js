@@ -169,12 +169,41 @@ async function callGrok(model, contents, ms) {
   return parseAnswer(answer);
 }
 
-/** Providers in order (LLM_ORDER, default "gemini,grok"); only those with credentials. */
+// OpenRouter, third provider: OPENROUTER_API_KEY. OpenAI-style chat completions; "models" is its own fallback list.
+const OR_KEY = () => process.env.OPENROUTER_API_KEY || '';
+const OR_MODELS = (process.env.OPENROUTER_MODELS || 'google/gemini-3.5-flash-lite,anthropic/claude-haiku-5.5').split(',').map((s) => s.trim()).filter(Boolean);
+const OR_URL = process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1';
+
+async function callOpenRouter(contents, ms) {
+  const body = {
+    model: OR_MODELS[0],
+    temperature: 0,
+    max_tokens: Number(process.env.OPENROUTER_MAX_TOKENS) || 4000,
+    response_format: { type: 'json_object' },
+    messages: [{ role: 'system', content: PROMPT }, { role: 'user', content: contents }],
+  };
+  if (OR_MODELS.length > 1) body.models = OR_MODELS;
+  const res = await fetch(`${OR_URL}/chat/completions`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${OR_KEY()}`, 'x-title': 'night-watch' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(Math.max(500, ms)),
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(`${res.status} ${text.slice(0, 140)}`);
+  const data = JSON.parse(text);
+  if (data.error) throw new Error(String(data.error.message || JSON.stringify(data.error)).slice(0, 140));
+  const content = data.choices?.[0]?.message?.content;
+  return parseAnswer(Array.isArray(content) ? content.map((c) => c.text || '').join('') : content);
+}
+
+/** Providers in order (LLM_ORDER, default "gemini,grok,openrouter"); only those with credentials. */
 function providers() {
   const list = [];
-  for (const name of (process.env.LLM_ORDER || 'gemini,grok').split(',').map((s) => s.trim().toLowerCase())) {
+  for (const name of (process.env.LLM_ORDER || 'gemini,grok,openrouter').split(',').map((s) => s.trim().toLowerCase())) {
     if (name === 'gemini' && client()) for (const m of MODELS) list.push({ name: `gemini ${m}`, call: (c, ms) => callGemini(m, c, ms) });
     if (name === 'grok' && GROK_KEY()) list.push({ name: `grok ${GROK_MODEL}`, call: (c, ms) => callGrok(GROK_MODEL, c, ms) });
+    if (name === 'openrouter' && OR_KEY()) list.push({ name: `openrouter ${OR_MODELS[0]}`, call: (c, ms) => callOpenRouter(c, ms) });
   }
   return list;
 }
@@ -186,7 +215,7 @@ const COOL_MS = Number(process.env.LLM_COOLDOWN_MS) || 60_000;
 /** One call, all texts. Tries each provider/model in turn on quota / server errors / timeouts. */
 async function askGemini(texts, feedback, deadline) {
   let all = providers();
-  if (!all.length) throw new Error('no LLM credentials (GEMINI_API_KEY / Vertex env / XAI_API_KEY)');
+  if (!all.length) throw new Error('no LLM credentials (GEMINI_API_KEY / Vertex env / XAI_API_KEY / OPENROUTER_API_KEY)');
   const warm = all.filter((p) => (coolUntil.get(p.name) || 0) <= Date.now());
   if (warm.length) all = warm; // if everything is cooling down, try them all anyway
   let contents = texts.map((t, i) => `RULE TEXT ${i + 1}:\n${t}`).join('\n\n');
