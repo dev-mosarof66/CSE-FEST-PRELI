@@ -178,7 +178,7 @@ async function callOpenRouter(contents, ms) {
   const body = {
     model: OR_MODELS[0],
     temperature: 0,
-    max_tokens: Number(process.env.OPENROUTER_MAX_TOKENS) || 4000,
+    max_tokens: Number(process.env.OPENROUTER_MAX_TOKENS) || 2000,
     response_format: { type: 'json_object' },
     messages: [{ role: 'system', content: PROMPT }, { role: 'user', content: contents }],
   };
