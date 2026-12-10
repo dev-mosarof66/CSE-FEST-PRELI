@@ -63,5 +63,9 @@ app.use((err, _req, res, _next) => {
   res.status(400).json({ error: 'MALFORMED_JSON' });
 });
 
+// Last line of defence: a throw in a timer or a stray rejection must not take down every live night.
+process.on('uncaughtException', (err) => console.error('uncaughtException', err));
+process.on('unhandledRejection', (err) => console.error('unhandledRejection', err));
+
 const port = Number(process.env.PORT) || 3000;
 app.listen(port, () => console.log(`night-watch listening on ${port}`));

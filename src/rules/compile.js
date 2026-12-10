@@ -768,6 +768,10 @@ export async function compileDeterministic(ruleset) {
   };
 }
 
+const MAX_RULES = 200;
+const MAX_RULE_TEXT = 5000; // chars; the longest rule we have seen is under 600
+const MAX_RULESET_TEXT = 60000;
+
 /**
  * Compile a ruleset: Gemini first (better on unseen wording), the deterministic parser as the
  * fallback (no key, quota exhausted, timeout, invalid answer). {ok:false} (422) only when both fail.
@@ -776,6 +780,15 @@ export async function compileDeterministic(ruleset) {
  */
 export async function compileRuleset(ruleset) {
   if (!ruleset || typeof ruleset !== 'object' || !Array.isArray(ruleset.rules)) return { ok: false };
+  // Size guard: the parser is super-linear on long texts and the LLM is billed per character.
+  if (ruleset.rules.length > MAX_RULES) return { ok: false };
+  let total = 0;
+  for (const r of ruleset.rules) {
+    if (!r || typeof r !== 'object' || Array.isArray(r)) return { ok: false };
+    const len = String(r.text ?? '').length;
+    total += len;
+    if (len > MAX_RULE_TEXT || total > MAX_RULESET_TEXT) return { ok: false };
+  }
   const det = await compileDeterministic(ruleset);
   if (process.env.COMPILER === 'deterministic' || !geminiEnabled()) return det;
   let g;
