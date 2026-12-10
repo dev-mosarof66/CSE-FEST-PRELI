@@ -1,0 +1,40 @@
+import express from 'express';
+import { decide } from './session.js';
+
+const app = express();
+app.disable('x-powered-by');
+
+// Read the raw body ourselves so any content-type works and bad JSON maps to MALFORMED_JSON.
+app.use(express.text({ type: () => true, limit: '1mb' }));
+
+app.get('/health', (_req, res) => res.status(200).json({ status: 'ok' }));
+
+app.post('/decide', async (req, res) => {
+  let body;
+  try {
+    body = JSON.parse(typeof req.body === 'string' ? req.body : '');
+  } catch {
+    return res.status(400).json({ error: 'MALFORMED_JSON' });
+  }
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+    return res.status(400).json({ error: 'MALFORMED_JSON' });
+  }
+  try {
+    const { status, body: out } = await decide(body);
+    return res.status(status).json(out);
+  } catch (err) {
+    // Never 500: log and fall back to a spec-shaped answer.
+    console.error('decide failed', err);
+    return res.status(400).json({ error: 'INVALID_FIELD' });
+  }
+});
+
+app.use((_req, res) => res.status(404).json({ error: 'NOT_FOUND' }));
+// Body-parser errors (e.g. too large) and anything else.
+app.use((err, _req, res, _next) => {
+  console.error('express error', err?.message);
+  res.status(400).json({ error: 'MALFORMED_JSON' });
+});
+
+const port = Number(process.env.PORT) || 3000;
+app.listen(port, () => console.log(`night-watch listening on ${port}`));
