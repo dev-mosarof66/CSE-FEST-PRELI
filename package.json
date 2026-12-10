@@ -9,9 +9,10 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "test": "node --test \"tests/**/*.test.js\"",
-    "replay": "node tests/replay.js fixtures/night0.json",
-    "prepare": "git config core.hooksPath .githooks || true"
+    "test": "node --test tests/compile.test.js tests/engine.test.js",
+    "replay": "node tests/replay.js fixtures/night0.json tests/nights/ledger.json tests/nights/order.json tests/nights/rush.json",
+    "prepare": "git config core.hooksPath .githooks || true",
+    "build:nights": "node tests/nights/build.js"
   },
   "dependencies": {
     "@google/genai": "^3.9.0",
