@@ -1,0 +1,440 @@
+{
+  "night": "N-ENGINE-01",
+  "waves": [],
+  "deliveries": [
+    {
+      "wave": "seq",
+      "event": {
+        "session_id": "S-ENGINE-01",
+        "seq": 1,
+        "ts": "2026-12-10T22:00:00+06:00",
+        "received_at": "2026-12-10T22:00:00+06:00",
+        "type": "SESSION_START",
+        "config": {
+          "night_start": "2026-12-10T22:00:00+06:00",
+          "night_end": "2026-12-11T04:00:00+06:00",
+          "hold_capacity_per_hour": 10,
+          "gap_timeout_ms": 1500,
+          "accounts": [
+            { "account_id": "A-301", "customer_id": "C-301", "balance": 100000 }
+          ],
+          "rules": {
+            "version": "R-1",
+            "default": { "decision": "APPROVE", "reason": "NONE" },
+            "rules": [
+              {
+                "id": "R-DISABLED",
+                "priority": 1,
+                "enabled": false,
+                "text": "If the number of earlier bill payments of the same account in the 20 minutes before this event is 1 or more, decline it as card testing, and don't check any further rules."
+              },
+              {
+                "id": "R-TYPE-STRICT",
+                "priority": 2,
+                "enabled": true,
+                "text": "If whether this is a transfer to a payee this customer has never paid before is equal to the number 1, decline it as an account takeover, and don't check any further rules."
+              },
+              {
+                "id": "R-B",
+                "priority": 10,
+                "enabled": true,
+                "text": "If whether this is a transfer to a payee this customer has never paid before is equal to true, hold it for the analysts as a social engineering scam, and keep checking the rest."
+              },
+              {
+                "id": "R-A",
+                "priority": 10,
+                "enabled": true,
+                "text": "If whether this is a transfer to a payee this customer has never paid before is equal to true, approve it with no fraud reason, and keep checking the rest."
+              },
+              {
+                "id": "R-C",
+                "priority": 20,
+                "enabled": true,
+                "text": "If it is not the case that the memo of the latest earlier transfer of the same account is something other than \"never\", hold it for the analysts as a social engineering scam, and keep checking the rest."
+              },
+              {
+                "id": "R-D",
+                "priority": 30,
+                "enabled": true,
+                "text": "If the transfer rail is one of: \"NPSB\", \"BEFTN\", decline it as an account takeover, and don't check any further rules."
+              },
+              {
+                "id": "R-E",
+                "priority": 40,
+                "enabled": true,
+                "text": "If the amount is 9000 Taka or more, decline it as mule activity, freeze the account, and don't check any further rules."
+              }
+            ]
+          }
+        }
+      },
+      "status": 200,
+      "body": {
+        "decision": "ACK",
+        "reason_codes": ["NONE"],
+        "matched_rules": [],
+        "actions": []
+      }
+    },
+    {
+      "wave": "seq",
+      "event": {
+        "session_id": "S-ENGINE-01",
+        "seq": 2,
+        "ts": "2026-12-10T22:02:00+06:00",
+        "received_at": "2026-12-10T22:02:01+06:00",
+        "type": "TRANSFER",
+        "customer": {
+          "id": "C-301",
+          "segment": "SALARIED",
+          "age_band": "36-45",
+          "account_age_days": 800,
+          "last_active_days": 1,
+          "avg_monthly_out": 40000,
+          "home_geo": "Dhaka"
+        },
+        "account_id": "A-301",
+        "amount": 10000,
+        "rail": "NPSB",
+        "device_id": "D-1",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "X-500",
+          "bank": "City Bank",
+          "name": "Nabil",
+          "first_seen": null
+        },
+        "memo": "gift"
+      },
+      "status": 200,
+      "body": {
+        "decision": "DECLINE",
+        "reason_codes": ["SOCIAL_ENGINEERING_SCAM", "ACCOUNT_TAKEOVER"],
+        "matched_rules": ["R-A", "R-B", "R-C", "R-D"],
+        "actions": [],
+        "balance_after": 100000,
+        "facts": {
+          "counterparty.is_new": true,
+          "f.last_memo": null
+        }
+      }
+    },
+    {
+      "wave": "seq",
+      "event": {
+        "session_id": "S-ENGINE-01",
+        "seq": 3,
+        "ts": "2026-12-10T22:05:00+06:00",
+        "received_at": "2026-12-10T22:05:01+06:00",
+        "type": "BENEFICIARY_ADD",
+        "customer": {
+          "id": "C-301",
+          "segment": "SALARIED",
+          "age_band": "36-45",
+          "account_age_days": 800,
+          "last_active_days": 1,
+          "avg_monthly_out": 40000,
+          "home_geo": "Dhaka"
+        },
+        "beneficiary": {
+          "account_id": "X-500",
+          "bank": "City Bank",
+          "name": "Nabil"
+        }
+      },
+      "status": 200,
+      "body": {
+        "decision": "ACK",
+        "reason_codes": ["NONE"],
+        "matched_rules": [],
+        "actions": []
+      }
+    },
+    {
+      "wave": "seq",
+      "event": {
+        "session_id": "S-ENGINE-01",
+        "seq": 4,
+        "ts": "2026-12-10T22:06:00+06:00",
+        "received_at": "2026-12-10T22:06:01+06:00",
+        "type": "DEVICE_CHANGE",
+        "customer": {
+          "id": "C-301",
+          "segment": "SALARIED",
+          "age_band": "36-45",
+          "account_age_days": 800,
+          "last_active_days": 1,
+          "avg_monthly_out": 40000,
+          "home_geo": "Dhaka"
+        },
+        "old_device_id": "D-1",
+        "new_device_id": "D-2"
+      },
+      "status": 200,
+      "body": {
+        "decision": "ACK",
+        "reason_codes": ["NONE"],
+        "matched_rules": [],
+        "actions": []
+      }
+    },
+    {
+      "wave": "seq",
+      "event": {
+        "session_id": "S-ENGINE-01",
+        "seq": 5,
+        "ts": "2026-12-10T22:08:00+06:00",
+        "received_at": "2026-12-10T22:08:01+06:00",
+        "type": "PASSWORD_RESET",
+        "customer": {
+          "id": "C-301",
+          "segment": "SALARIED",
+          "age_band": "36-45",
+          "account_age_days": 800,
+          "last_active_days": 1,
+          "avg_monthly_out": 40000,
+          "home_geo": "Dhaka"
+        },
+        "device_id": "D-2",
+        "method": "SMS_OTP"
+      },
+      "status": 200,
+      "body": {
+        "decision": "ACK",
+        "reason_codes": ["NONE"],
+        "matched_rules": [],
+        "actions": []
+      }
+    },
+    {
+      "wave": "seq",
+      "event": {
+        "session_id": "S-ENGINE-01",
+        "seq": 6,
+        "ts": "2026-12-10T22:10:00+06:00",
+        "received_at": "2026-12-10T22:10:01+06:00",
+        "type": "LOGIN",
+        "customer": {
+          "id": "C-301",
+          "segment": "SALARIED",
+          "age_band": "36-45",
+          "account_age_days": 800,
+          "last_active_days": 1,
+          "avg_monthly_out": 40000,
+          "home_geo": "Dhaka"
+        },
+        "device_id": "D-2",
+        "geo": "Sylhet",
+        "success": true
+      },
+      "status": 200,
+      "body": {
+        "decision": "ACK",
+        "reason_codes": ["NONE"],
+        "matched_rules": [],
+        "actions": []
+      }
+    },
+    {
+      "wave": "seq",
+      "event": {
+        "session_id": "S-ENGINE-01",
+        "seq": 7,
+        "ts": "2026-12-10T22:15:00+06:00",
+        "received_at": "2026-12-10T22:15:01+06:00",
+        "type": "MFS_CASHOUT",
+        "customer": {
+          "id": "C-301",
+          "segment": "SALARIED",
+          "age_band": "36-45",
+          "account_age_days": 800,
+          "last_active_days": 1,
+          "avg_monthly_out": 40000,
+          "home_geo": "Dhaka"
+        },
+        "account_id": "A-301",
+        "amount": 2000,
+        "agent_id": "AG-1",
+        "geo": "Chattogram",
+        "memo": "Urgent Cash"
+      },
+      "status": 200,
+      "body": {
+        "decision": "APPROVE",
+        "reason_codes": ["NONE"],
+        "matched_rules": [],
+        "actions": [],
+        "balance_after": 98000,
+        "facts": {
+          "counterparty.is_new": null,
+          "f.last_memo": "gift"
+        }
+      }
+    },
+    {
+      "wave": "seq",
+      "event": {
+        "session_id": "S-ENGINE-01",
+        "seq": 8,
+        "ts": "2026-12-10T22:20:00+06:00",
+        "received_at": "2026-12-10T22:20:00+06:00",
+        "type": "RULES_UPDATE",
+        "rules": {
+          "version": "R-2",
+          "default": { "decision": "APPROVE", "reason": "NONE" },
+          "rules": [
+            {
+              "id": "R-FACTS-1",
+              "priority": 10,
+              "enabled": true,
+              "text": "If all of these are met: what the customer could still spend from the account just before this event is 50000 Taka or more, the hour a clock in Dhaka showed when the event happened is 22, whether the place where this event was made is exactly the customer's usual city or district equals false, and the amount as a whole percentage of the customer's average monthly outgoing amount is 30 or more, then hold it for the analysts as an account takeover, and keep checking the rest."
+            },
+            {
+              "id": "R-FACTS-2",
+              "priority": 20,
+              "enabled": true,
+              "text": "If all of these are met: how many days ago, counted on a calendar in Dhaka, the customer first paid this payee is 7 or less, the full minutes since this customer last added this payee as a beneficiary is 20 or less, the whole minutes since the latest earlier device change of the same customer is 30 or less, and the new device of the latest earlier device change of the same customer equals \"D-2\", then hold it for the analysts as an account takeover, and keep checking the rest."
+            },
+            {
+              "id": "R-FACTS-3",
+              "priority": 30,
+              "enabled": true,
+              "text": "If all of these are met: the method of the latest earlier password reset of the same customer equals \"SMS_OTP\", the whole minutes since the latest earlier successful login of the same customer is 20 or less, the memo of the latest earlier transfer or MFS cash-out of the same account contains any of these, ignoring case: \"urgent\", and the number of outgoing payments (transfers, MFS cash-outs, card payments or bill payments) of the same account in the 10 minutes before this event is 1 or more, then hold it for the analysts as a social engineering scam, and keep checking the rest."
+            },
+            {
+              "id": "R-FACTS-4",
+              "priority": 40,
+              "enabled": true,
+              "text": "If both the sum of the amounts of outgoing payments (transfers, MFS cash-outs, card payments or bill payments) of the same account in the 30 minutes before this event where the current event does not count is 12000 Taka or more and the sum of the amounts of outgoing payments (transfers, MFS cash-outs, card payments or bill payments) of the same account in the 30 minutes before this event where the current event also counts is 25000 Taka or more, then hold it for the analysts as mule activity, and don't check any further rules."
+            }
+          ]
+        }
+      },
+      "status": 200,
+      "body": {
+        "decision": "ACK",
+        "reason_codes": ["NONE"],
+        "matched_rules": [],
+        "actions": []
+      }
+    },
+    {
+      "wave": "seq",
+      "event": {
+        "session_id": "S-ENGINE-01",
+        "seq": 9,
+        "ts": "2026-12-10T22:25:00+06:00",
+        "received_at": "2026-12-10T22:25:01+06:00",
+        "type": "TRANSFER",
+        "customer": {
+          "id": "C-301",
+          "segment": "SALARIED",
+          "age_band": "36-45",
+          "account_age_days": 800,
+          "last_active_days": 1,
+          "avg_monthly_out": 40000,
+          "home_geo": "Dhaka"
+        },
+        "account_id": "A-301",
+        "amount": 15000,
+        "rail": "NPSB",
+        "device_id": "D-2",
+        "geo": "Sylhet",
+        "counterparty": {
+          "account_id": "X-500",
+          "bank": "City Bank",
+          "name": "Nabil",
+          "first_seen": "2026-12-03"
+        },
+        "memo": "rent"
+      },
+      "status": 200,
+      "body": {
+        "decision": "HOLD",
+        "reason_codes": ["ACCOUNT_TAKEOVER", "SOCIAL_ENGINEERING_SCAM", "MULE_ACTIVITY"],
+        "matched_rules": ["R-FACTS-1", "R-FACTS-2", "R-FACTS-3", "R-FACTS-4"],
+        "actions": [],
+        "balance_after": 83000,
+        "facts": {
+          "account.balance": 98000,
+          "txn.hour": 22,
+          "txn.geo_is_home": false,
+          "txn.amount_pct_of_monthly_avg": 37,
+          "counterparty.first_seen_days": 7,
+          "counterparty.mins_since_beneficiary_add": 20,
+          "f.mins_since_device_change": 19,
+          "f.new_device": "D-2",
+          "f.last_reset_method": "SMS_OTP",
+          "f.mins_since_login": 15,
+          "f.last_out_memo": "Urgent Cash",
+          "f.out_count_10m": 1,
+          "f.out_sum_30m": 12000,
+          "f.out_sum_30m_inc": 27000
+        }
+      }
+    },
+    {
+      "wave": "seq",
+      "event": {
+        "session_id": "S-ENGINE-01",
+        "seq": 10,
+        "ts": "2026-12-10T22:25:01+06:00",
+        "received_at": "2026-12-10T22:25:02+06:00",
+        "type": "BILL_PAY",
+        "customer": {
+          "id": "C-301",
+          "segment": "SALARIED",
+          "age_band": "36-45",
+          "account_age_days": 800,
+          "last_active_days": 1,
+          "avg_monthly_out": 40000,
+          "home_geo": "Dhaka"
+        },
+        "account_id": "A-301",
+        "amount": 1000,
+        "biller_category": "GAS"
+      },
+      "status": 200,
+      "body": {
+        "decision": "HOLD",
+        "reason_codes": ["MULE_ACTIVITY"],
+        "matched_rules": ["R-FACTS-4"],
+        "actions": [],
+        "balance_after": 82000,
+        "facts": {
+          "account.balance": 83000,
+          "txn.hour": 22,
+          "txn.geo_is_home": null,
+          "txn.amount_pct_of_monthly_avg": 2,
+          "counterparty.first_seen_days": null,
+          "counterparty.mins_since_beneficiary_add": null,
+          "f.mins_since_device_change": 19,
+          "f.new_device": "D-2",
+          "f.last_reset_method": "SMS_OTP",
+          "f.mins_since_login": 15,
+          "f.last_out_memo": "rent",
+          "f.out_count_10m": 1,
+          "f.out_sum_30m": 27000,
+          "f.out_sum_30m_inc": 28000
+        }
+      }
+    },
+    {
+      "wave": "seq",
+      "event": {
+        "session_id": "S-ENGINE-01",
+        "seq": 11,
+        "ts": "2026-12-10T22:30:00+06:00",
+        "received_at": "2026-12-10T22:30:00+06:00",
+        "type": "SESSION_END"
+      },
+      "status": 200,
+      "body": {
+        "decision": "ACK",
+        "reason_codes": ["NONE"],
+        "matched_rules": [],
+        "actions": []
+      }
+    }
+  ]
+}
