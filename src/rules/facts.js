@@ -1,183 +1,148 @@
-// Built-in facts + feature computation over session.history (CONTRACT.md §8).
-// session: { history:[{seq,event}] in seq order, confirmedFraud:Set, ledger }
+// OWNER: Mosarof. CONTRACT.md §8: built-in facts + every feature.
+//
+// ctx (built by pipeline.js for the event being decided):
+//   history:          [{ seq, event }] valid, non-duplicate events already processed this night, seq order
+//                     (never includes the current event)
+//   balanceBefore:    available balance of event.account_id just before this event (money-out events)
+//   confirmedFraud:   Set of payee account ids confirmed as fraud by a FRAUD verdict on an earlier TRANSFER
 
-import { parseTs, parseDateDayNum, minutesBetween } from '../util.js';
-import {
-  FEATURE_SPECS, BUILTIN_FACTS, NON_EVENT_KEYWORDS, MONEY_OUT, keyOf,
-} from './keywords.js';
+import { FEATURES, KEYWORDS, MONEY_OUT } from './keywords.js';
 
-const MISSING = undefined;
+const MIN = 60_000;
+const DHAKA_OFFSET = 6 * 60 * MIN;
 
-/** Walk a compiled condition tree and collect non-event keyword leaves in reading order. */
-function collect(cond, seen, out) {
-  if (!cond || typeof cond !== 'object') return;
-  if (typeof cond.fact === 'string') {
-    const f = cond.fact;
-    if (!f.startsWith('event.') && NON_EVENT_KEYWORDS.has(f) && !seen.has(f)) {
-      seen.add(f);
-      out.push(f);
-    }
-    return;
+export function getPath(obj, path) {
+  let cur = obj;
+  for (const part of path.split('.')) {
+    if (cur === null || typeof cur !== 'object' || Array.isArray(cur)) return undefined;
+    cur = cur[part];
   }
-  if (Array.isArray(cond.all)) for (const c of cond.all) collect(c, seen, out);
-  else if (Array.isArray(cond.any)) for (const c of cond.any) collect(c, seen, out);
-  else if (cond.not) collect(cond.not, seen, out);
+  return cur;
 }
 
-/** Non-event.* keywords read by enabled rules, in first-read evaluation order. */
-export function readKeywords(rules) {
-  const seen = new Set();
-  const out = [];
-  const ordered = rules
-    .filter((r) => r.enabled !== false)
-    .slice()
-    .sort((a, b) => (a.priority - b.priority) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  for (const r of ordered) collect(r.when, seen, out);
-  return out;
+const tsCache = new WeakMap();
+export function tsMs(event) {
+  let v = tsCache.get(event);
+  if (v === undefined) { v = Date.parse(event.ts); tsCache.set(event, v); }
+  return v;
 }
 
-// --- feature engine ---------------------------------------------------------
-function computeFeature(spec, event, session) {
-  const curKey = keyOf(event, spec.key);
-  if (curKey === undefined || curKey === null) return MISSING; // current event has no value at the key
+const present = (v) => v !== undefined && v !== null;
+const distinctKey = (v) => `${typeof v}:${typeof v === 'object' ? JSON.stringify(v) : String(v)}`;
 
-  const t = parseTs(event.ts);
-  if (!t) return MISSING;
-  const tMs = t.ms;
-  const startMs = spec.window === Infinity ? -Infinity : tMs - spec.window * 60000;
+function feature(spec, event, history) {
+  const curKey = getPath(event, spec.key);
+  if (!present(curKey)) return undefined;
+  const t = tsMs(event);
+  const from = spec.win == null ? -Infinity : t - spec.win * MIN;
+  const qualifies = (e) =>
+    spec.types.includes(e.type) && getPath(e, spec.key) === curKey && (!spec.filter || spec.filter(e));
 
-  const matches = [];
-  for (const h of session.history) {
-    const ev = h.event;
-    if (!spec.events.has(ev.type)) continue;
-    if (keyOf(ev, spec.key) !== curKey) continue;
-    const et = parseTs(ev.ts);
-    if (!et) continue;
-    if (et.ms < startMs || et.ms > tMs) continue;
-    if (spec.filter && !spec.filter(ev)) continue;
-    matches.push({ ev, ms: et.ms });
-  }
-  if (spec.cur && spec.events.has(event.type) && (!spec.filter || spec.filter(event))) {
-    matches.push({ ev: event, ms: tMs });
+  // latest / mins: the latest earlier qualifying event, no window
+  if (spec.agg === 'mins' || spec.agg.startsWith('latest:')) {
+    for (let i = history.length - 1; i >= 0; i--) {
+      const e = history[i].event;
+      if (!qualifies(e)) continue;
+      if (spec.agg === 'mins') return Math.floor((t - tsMs(e)) / MIN);
+      const v = getPath(e, spec.agg.slice(7));
+      return present(v) ? v : undefined;
+    }
+    return undefined;
   }
 
-  switch (spec.agg.kind) {
-    case 'count':
-      return matches.length;
-    case 'sum': {
-      let s = 0;
-      for (const m of matches) s += m.ev.amount;
-      return s;
-    }
-    case 'distinct': {
-      const set = new Set();
-      for (const m of matches) {
-        const v = spec.agg.field(m.ev);
-        if (v === undefined || v === null) continue;
-        set.add(typeof v + '\u0000' + String(v));
-      }
-      return set.size; // 0 when none; current event included above if cur
-    }
+  const hits = [];
+  for (const { event: e } of history) {
+    const ts = tsMs(e);
+    if (ts >= from && ts <= t && qualifies(e)) hits.push(e);
+  }
+  if (spec.cur && qualifies(event)) hits.push(event);
+
+  switch (spec.agg) {
+    case 'count': return hits.length;
+    case 'sum': return hits.reduce((s, e) => s + e.amount, 0);
     case 'max': {
-      if (matches.length === 0) return spec.none;
-      let mx = -Infinity;
-      for (const m of matches) if (typeof m.ev.amount === 'number' && m.ev.amount > mx) mx = m.ev.amount;
-      return mx === -Infinity ? spec.none : mx;
+      const amts = hits.map((e) => e.amount).filter(Number.isInteger);
+      return amts.length ? Math.max(...amts) : undefined;
     }
-    case 'latest': {
-      const last = latestMatch(matches);
-      if (!last) return spec.none;
-      const v = spec.agg.field(last.ev);
-      return v === undefined || v === null ? spec.none : v;
+    default: { // distinct:<path>
+      const path = spec.agg.slice(9);
+      const seen = new Set();
+      for (const e of hits) { const v = getPath(e, path); if (present(v)) seen.add(distinctKey(v)); }
+      return seen.size;
     }
-    case 'minsSince': {
-      const last = latestMatch(matches);
-      if (!last) return spec.none;
-      return minutesBetween(tMs, last.ms);
-    }
-    default:
-      return MISSING;
   }
 }
 
-function latestMatch(matches) {
-  let best = null;
-  for (const m of matches) if (!best || m.ms > best.ms) best = m;
-  return best;
-}
+function dhakaDayNumber(ms) { return Math.floor((ms + DHAKA_OFFSET) / (24 * 60 * MIN)); }
 
-// --- built-in facts ---------------------------------------------------------
-function builtin(name, event, session) {
-  const type = event.type;
-  const isOut = MONEY_OUT.has(type);
+function builtin(name, event, ctx) {
+  const out = MONEY_OUT.has(event.type);
+  const isTransfer = event.type === 'TRANSFER';
   switch (name) {
-    case 'account.balance':
-      return isOut ? session.ledger.available(event.account_id) : MISSING;
-    case 'txn.hour': {
-      if (!isOut) return MISSING;
-      const t = parseTs(event.ts);
-      return t ? t.hour : MISSING;
-    }
+    case 'account.balance': return out && Number.isInteger(ctx.balanceBefore) ? ctx.balanceBefore : undefined;
+    case 'txn.hour': return out ? new Date(tsMs(event) + DHAKA_OFFSET).getUTCHours() : undefined;
     case 'txn.geo_is_home':
-      if (event.geo === undefined || event.geo === null) return MISSING;
-      return event.geo === event.customer?.home_geo;
+      return out && present(event.geo) ? event.geo === event.customer?.home_geo : undefined;
     case 'txn.amount_pct_of_monthly_avg': {
-      if (!isOut) return MISSING;
       const avg = event.customer?.avg_monthly_out;
-      return Math.floor(event.amount * 100 / Math.max(1, avg || 0));
+      if (!out || !Number.isInteger(event.amount) || typeof avg !== 'number') return undefined;
+      return Math.floor((event.amount * 100) / Math.max(1, avg));
     }
-    case 'counterparty.is_new':
-      if (type !== 'TRANSFER') return MISSING;
-      return event.counterparty?.first_seen === null;
+    case 'counterparty.is_new': return isTransfer ? event.counterparty?.first_seen == null : undefined;
     case 'counterparty.first_seen_days': {
-      if (type !== 'TRANSFER') return MISSING;
-      const fs = event.counterparty?.first_seen;
-      if (fs === null || fs === undefined) return MISSING;
-      const fsDay = parseDateDayNum(fs);
-      const t = parseTs(event.ts);
-      if (fsDay === null || !t) return MISSING;
-      return t.dayNum - fsDay;
+      const fs = isTransfer ? event.counterparty?.first_seen : null;
+      if (typeof fs !== 'string') return undefined;
+      const d = Date.parse(`${fs}T00:00:00Z`);
+      if (Number.isNaN(d)) return undefined;
+      return dhakaDayNumber(tsMs(event)) - Math.floor(d / (24 * 60 * MIN));
     }
     case 'counterparty.confirmed_fraud':
-      if (type !== 'TRANSFER') return MISSING;
-      return session.confirmedFraud.has(event.counterparty?.account_id);
+      return isTransfer ? Boolean(ctx.confirmedFraud?.has(event.counterparty?.account_id)) : undefined;
     case 'counterparty.mins_since_beneficiary_add': {
-      if (type !== 'TRANSFER') return MISSING;
+      if (!isTransfer) return undefined;
       const cp = event.counterparty?.account_id;
-      const custId = event.customer?.id;
-      const t = parseTs(event.ts);
-      if (!t) return MISSING;
-      let best = null;
-      for (const h of session.history) {
-        const ev = h.event;
-        if (ev.type !== 'BENEFICIARY_ADD') continue;
-        if (ev.customer?.id !== custId) continue;
-        if (ev.beneficiary?.account_id !== cp) continue;
-        const et = parseTs(ev.ts);
-        if (!et) continue;
-        if (!best || et.ms > best) best = et.ms;
+      const cust = event.customer?.id;
+      if (!present(cp)) return undefined;
+      const h = ctx.history || [];
+      for (let i = h.length - 1; i >= 0; i--) {
+        const e = h[i].event;
+        if (e.type === 'BENEFICIARY_ADD' && e.customer?.id === cust && e.beneficiary?.account_id === cp)
+          return Math.floor((tsMs(event) - tsMs(e)) / MIN);
       }
-      return best === null ? MISSING : minutesBetween(t.ms, best);
+      return undefined;
     }
-    default:
-      return MISSING;
+    default: return undefined;
   }
 }
 
-/** @returns value, or undefined when the fact is missing. */
-export function computeFact(name, event, session) {
-  if (BUILTIN_FACTS.has(name)) return builtin(name, event, session);
-  const spec = FEATURE_SPECS[name];
-  if (spec) return computeFeature(spec, event, session);
-  return MISSING;
+/** @returns value, or undefined when the fact is missing */
+export function computeFact(name, event, ctx) {
+  if (name.startsWith('event.')) {
+    const v = getPath(event, name.slice(6));
+    return present(v) ? v : undefined;
+  }
+  const spec = FEATURES[name];
+  if (spec) return feature(spec, event, ctx.history || []);
+  return builtin(name, event, ctx);
 }
 
-/** Build the response `facts` object: each read keyword, value or null for missing. */
-export function buildFacts(rules, event, session) {
-  const facts = {};
-  for (const name of readKeywords(rules)) {
-    const v = computeFact(name, event, session);
-    facts[name] = v === undefined ? null : v;
-  }
-  return facts;
+export function evaluationOrder(rules) {
+  return rules
+    .filter((r) => r.enabled)
+    .sort((a, b) => (a.priority - b.priority) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+
+function collectFacts(cond, out) {
+  if (!cond || typeof cond !== 'object') return;
+  if (Array.isArray(cond.all)) cond.all.forEach((c) => collectFacts(c, out));
+  else if (Array.isArray(cond.any)) cond.any.forEach((c) => collectFacts(c, out));
+  else if ('not' in cond) collectFacts(cond.not, out);
+  else if (typeof cond.fact === 'string') out.push(cond.fact);
+}
+
+/** Graded keywords (built-ins + features) read by enabled rules, in first-read evaluation order. */
+export function readKeywords(rules) {
+  const all = [];
+  for (const r of evaluationOrder(rules)) collectFacts(r.when, all);
+  return [...new Set(all.filter((f) => KEYWORDS.has(f)))];
 }

@@ -45,14 +45,21 @@ tests/
 compileRuleset(ruleset) -> Promise<{ ok: true, rules: CompiledRule[] } | { ok: false }>
 // CompiledRule = { id, priority, enabled, when, then: { decision, reason, freeze }, stop }
 
+// ctx, built by pipeline.js for the money-out event being decided (step 4):
+//   { history: [{ seq, event }],   // valid, non-duplicate events already processed this night, seq order, NOT the current one
+//     balanceBefore: number,      // available balance of event.account_id just before this event
+//     confirmedFraud: Set<string> } // payee account ids with a FRAUD verdict on an earlier TRANSFER
+
 // rules/facts.js
-readKeywords(rules) -> string[]                 // non-event.* keywords read by enabled rules, first-read order
-computeFact(name, event, session) -> value|undefined   // undefined = missing
-// session.history: [{ seq, event }] valid processed events in seq order
+readKeywords(rules) -> string[]                 // graded keywords read by enabled rules, first-read order
+computeFact(name, event, ctx) -> value|undefined   // undefined = missing
 
 // rules/evaluate.js
-evaluate(rules, defaultOutcome, event, session) ->
-  { decision, reason_codes, matched_rules, freeze /* any matched DECLINE rule with freeze */, facts }
+evaluate(rules, defaultOutcome, event, ctx) ->
+  { decision, reason_codes, matched_rules, freeze /* final DECLINE and a matched DECLINE rule has freeze */, facts }
+explain(decision, reason_codes, matched_rules, facts) -> string   // Night 0 format
+// Step 5 (hold capacity) and step 6 (FREEZE action) stay in pipeline.js; reason_codes become
+// ["HOLD_CAPACITY_EXCEEDED"] there. Pass rules=[] when the ruleset failed to compile (default applies).
 
 // pipeline.js
 handleEvent(session, event) -> { status, body }  // called by the orderer in seq order only
