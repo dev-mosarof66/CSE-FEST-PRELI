@@ -101,6 +101,14 @@ test('priority ascending, ties by id codepoint; disabled rules skipped', () => {
   assert.deepEqual(r.reason_codes, ['CARD_TESTING', 'MULE_ACTIVITY']);
 });
 
+test('reason_codes come only from matched rules with the winning decision', () => {
+  const rules = [rule('R-1', 1, 'HOLD', 'SOCIAL_ENGINEERING_SCAM'), rule('R-2', 2, 'DECLINE', 'ACCOUNT_TAKEOVER'), rule('R-3', 3, 'HOLD', 'MULE_ACTIVITY'), rule('R-4', 4, 'DECLINE', 'CARD_TESTING'), rule('R-5', 5, 'DECLINE', 'ACCOUNT_TAKEOVER')];
+  const r = evaluate(rules, DEF, transfer(T('23:00')), session());
+  assert.equal(r.decision, 'DECLINE');
+  assert.deepEqual(r.matched_rules, ['R-1', 'R-2', 'R-3', 'R-4', 'R-5']);
+  assert.deepEqual(r.reason_codes, ['ACCOUNT_TAKEOVER', 'CARD_TESTING']);
+});
+
 test('a matching stop rule ends evaluation; a non-matching one does not', () => {
   const never = { fact: 'event.amount', op: 'gt', value: 10 ** 9 };
   const rules = [
