@@ -1,0 +1,587 @@
+{
+  "night": "N-LEDGER-01",
+  "waves": [],
+  "deliveries": [
+    {
+      "wave": "seq",
+      "event": {
+        "session_id": "S-LEDGER-01",
+        "seq": 1,
+        "ts": "2026-12-10T22:00:00+06:00",
+        "received_at": "2026-12-10T22:00:00+06:00",
+        "type": "SESSION_START",
+        "config": {
+          "night_start": "2026-12-10T22:00:00+06:00",
+          "night_end": "2026-12-11T04:00:00+06:00",
+          "hold_capacity_per_hour": 5,
+          "gap_timeout_ms": 1500,
+          "accounts": [
+            { "account_id": "A-101", "customer_id": "C-101", "balance": 50000 },
+            { "account_id": "A-102", "customer_id": "C-102", "balance": 10000 }
+          ],
+          "rules": {
+            "version": "R-1",
+            "default": { "decision": "APPROVE", "reason": "NONE" },
+            "rules": [
+              {
+                "id": "R-CONF-FRAUD",
+                "priority": 5,
+                "enabled": true,
+                "text": "If the bank's analysts have confirmed this payee as a fraudster, decline it as mule activity, freeze the account, and don't check any further rules."
+              },
+              {
+                "id": "R-HOLD-INT",
+                "priority": 10,
+                "enabled": true,
+                "text": "If both the transfer rail is equal to \"INTERNAL\" and the amount is 20000 Taka or more, hold it for the analysts as mule activity, and don't check any further rules."
+              }
+            ]
+          }
+        }
+      },
+      "status": 200,
+      "body": {
+        "decision": "ACK",
+        "reason_codes": ["NONE"],
+        "matched_rules": [],
+        "actions": []
+      }
+    },
+    {
+      "wave": "seq",
+      "no_engine": true,
+      "event": {
+        "session_id": "S-LEDGER-01",
+        "seq": 2,
+        "ts": "2026-12-10T22:01:00+06:00",
+        "received_at": "2026-12-10T22:01:01+06:00",
+        "type": "SALARY_CREDIT",
+        "customer": {
+          "id": "C-101",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 500,
+          "last_active_days": 1,
+          "avg_monthly_out": 20000,
+          "home_geo": "Dhaka"
+        },
+        "account_id": "A-101",
+        "amount": 10000,
+        "source": "Byte Tech Ltd"
+      },
+      "status": 200,
+      "body": {
+        "decision": "APPROVE",
+        "reason_codes": ["NONE"],
+        "matched_rules": [],
+        "actions": [],
+        "balance_after": 60000
+      }
+    },
+    {
+      "wave": "seq",
+      "no_engine": true,
+      "event": {
+        "session_id": "S-LEDGER-01",
+        "seq": 3,
+        "ts": "2026-12-10T22:02:00+06:00",
+        "received_at": "2026-12-10T22:02:01+06:00",
+        "type": "BILL_PAY",
+        "customer": {
+          "id": "C-101",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 500,
+          "last_active_days": 1,
+          "avg_monthly_out": 20000,
+          "home_geo": "Dhaka"
+        },
+        "account_id": "A-101",
+        "amount": 70000,
+        "biller_category": "ELECTRICITY"
+      },
+      "status": 200,
+      "body": {
+        "decision": "DECLINE",
+        "reason_codes": ["INSUFFICIENT_FUNDS"],
+        "matched_rules": [],
+        "actions": [],
+        "balance_after": 60000
+      }
+    },
+    {
+      "wave": "seq",
+      "event": {
+        "session_id": "S-LEDGER-01",
+        "seq": 4,
+        "ts": "2026-12-10T22:03:00+06:00",
+        "received_at": "2026-12-10T22:03:01+06:00",
+        "type": "TRANSFER",
+        "customer": {
+          "id": "C-101",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 500,
+          "last_active_days": 1,
+          "avg_monthly_out": 20000,
+          "home_geo": "Dhaka"
+        },
+        "account_id": "A-101",
+        "amount": 10000,
+        "rail": "INTERNAL",
+        "device_id": "D-101",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "A-102",
+          "bank": "Byte City Bank",
+          "name": "Mule Two",
+          "first_seen": "2026-12-01"
+        },
+        "memo": "rent"
+      },
+      "status": 200,
+      "body": {
+        "decision": "APPROVE",
+        "reason_codes": ["NONE"],
+        "matched_rules": [],
+        "actions": [],
+        "balance_after": 50000,
+        "facts": {
+          "counterparty.confirmed_fraud": false
+        }
+      }
+    },
+    {
+      "wave": "seq",
+      "event": {
+        "session_id": "S-LEDGER-01",
+        "seq": 5,
+        "ts": "2026-12-10T22:04:00+06:00",
+        "received_at": "2026-12-10T22:04:01+06:00",
+        "type": "BILL_PAY",
+        "customer": {
+          "id": "C-102",
+          "segment": "GENERAL",
+          "age_band": "18-25",
+          "account_age_days": 120,
+          "last_active_days": 2,
+          "avg_monthly_out": 15000,
+          "home_geo": "Dhaka"
+        },
+        "account_id": "A-102",
+        "amount": 15000,
+        "biller_category": "INTERNET"
+      },
+      "status": 200,
+      "body": {
+        "decision": "APPROVE",
+        "reason_codes": ["NONE"],
+        "matched_rules": [],
+        "actions": [],
+        "balance_after": 5000,
+        "facts": {
+          "counterparty.confirmed_fraud": null
+        }
+      }
+    },
+    {
+      "wave": "seq",
+      "event": {
+        "session_id": "S-LEDGER-01",
+        "seq": 6,
+        "ts": "2026-12-10T22:05:00+06:00",
+        "received_at": "2026-12-10T22:05:01+06:00",
+        "type": "TRANSFER",
+        "customer": {
+          "id": "C-101",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 500,
+          "last_active_days": 1,
+          "avg_monthly_out": 20000,
+          "home_geo": "Dhaka"
+        },
+        "account_id": "A-101",
+        "amount": 25000,
+        "rail": "INTERNAL",
+        "device_id": "D-101",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "A-102",
+          "bank": "Byte City Bank",
+          "name": "Mule Two",
+          "first_seen": "2026-12-01"
+        },
+        "memo": "hold check"
+      },
+      "status": 200,
+      "body": {
+        "decision": "HOLD",
+        "reason_codes": ["MULE_ACTIVITY"],
+        "matched_rules": ["R-HOLD-INT"],
+        "actions": [],
+        "balance_after": 25000,
+        "facts": {
+          "counterparty.confirmed_fraud": false
+        }
+      }
+    },
+    {
+      "wave": "seq",
+      "no_engine": true,
+      "event": {
+        "session_id": "S-LEDGER-01",
+        "seq": 7,
+        "ts": "2026-12-10T22:06:00+06:00",
+        "received_at": "2026-12-10T22:06:01+06:00",
+        "type": "BILL_PAY",
+        "customer": {
+          "id": "C-102",
+          "segment": "GENERAL",
+          "age_band": "18-25",
+          "account_age_days": 120,
+          "last_active_days": 2,
+          "avg_monthly_out": 15000,
+          "home_geo": "Dhaka"
+        },
+        "account_id": "A-102",
+        "amount": 10000,
+        "biller_category": "WATER"
+      },
+      "status": 200,
+      "body": {
+        "decision": "DECLINE",
+        "reason_codes": ["INSUFFICIENT_FUNDS"],
+        "matched_rules": [],
+        "actions": [],
+        "balance_after": 5000
+      }
+    },
+    {
+      "wave": "seq",
+      "event": {
+        "session_id": "S-LEDGER-01",
+        "seq": 8,
+        "ts": "2026-12-10T22:07:00+06:00",
+        "received_at": "2026-12-10T22:07:01+06:00",
+        "type": "ANALYST_VERDICT",
+        "ref_seq": 6,
+        "verdict": "LEGIT"
+      },
+      "status": 200,
+      "body": {
+        "decision": "ACK",
+        "reason_codes": ["NONE"],
+        "matched_rules": [],
+        "actions": []
+      }
+    },
+    {
+      "wave": "seq",
+      "event": {
+        "session_id": "S-LEDGER-01",
+        "seq": 9,
+        "ts": "2026-12-10T22:08:00+06:00",
+        "received_at": "2026-12-10T22:08:01+06:00",
+        "type": "ANALYST_VERDICT",
+        "ref_seq": 6,
+        "verdict": "LEGIT"
+      },
+      "status": 200,
+      "body": {
+        "decision": "ACK",
+        "reason_codes": ["NONE"],
+        "matched_rules": [],
+        "actions": []
+      }
+    },
+    {
+      "wave": "seq",
+      "event": {
+        "session_id": "S-LEDGER-01",
+        "seq": 10,
+        "ts": "2026-12-10T22:09:00+06:00",
+        "received_at": "2026-12-10T22:09:01+06:00",
+        "type": "BILL_PAY",
+        "customer": {
+          "id": "C-102",
+          "segment": "GENERAL",
+          "age_band": "18-25",
+          "account_age_days": 120,
+          "last_active_days": 2,
+          "avg_monthly_out": 15000,
+          "home_geo": "Dhaka"
+        },
+        "account_id": "A-102",
+        "amount": 20000,
+        "biller_category": "GAS"
+      },
+      "status": 200,
+      "body": {
+        "decision": "APPROVE",
+        "reason_codes": ["NONE"],
+        "matched_rules": [],
+        "actions": [],
+        "balance_after": 10000,
+        "facts": {
+          "counterparty.confirmed_fraud": null
+        }
+      }
+    },
+    {
+      "wave": "seq",
+      "event": {
+        "session_id": "S-LEDGER-01",
+        "seq": 11,
+        "ts": "2026-12-10T22:10:00+06:00",
+        "received_at": "2026-12-10T22:10:01+06:00",
+        "type": "TRANSFER",
+        "customer": {
+          "id": "C-101",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 500,
+          "last_active_days": 1,
+          "avg_monthly_out": 20000,
+          "home_geo": "Dhaka"
+        },
+        "account_id": "A-101",
+        "amount": 20000,
+        "rail": "INTERNAL",
+        "device_id": "D-101",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "A-102",
+          "bank": "Byte City Bank",
+          "name": "Mule Two",
+          "first_seen": "2026-12-01"
+        }
+      },
+      "status": 200,
+      "body": {
+        "decision": "HOLD",
+        "reason_codes": ["MULE_ACTIVITY"],
+        "matched_rules": ["R-HOLD-INT"],
+        "actions": [],
+        "balance_after": 5000,
+        "facts": {
+          "counterparty.confirmed_fraud": false
+        }
+      }
+    },
+    {
+      "wave": "seq",
+      "event": {
+        "session_id": "S-LEDGER-01",
+        "seq": 12,
+        "ts": "2026-12-10T22:11:00+06:00",
+        "received_at": "2026-12-10T22:11:01+06:00",
+        "type": "ANALYST_VERDICT",
+        "ref_seq": 11,
+        "verdict": "FRAUD"
+      },
+      "status": 200,
+      "body": {
+        "decision": "ACK",
+        "reason_codes": ["NONE"],
+        "matched_rules": [],
+        "actions": []
+      }
+    },
+    {
+      "wave": "seq",
+      "event": {
+        "session_id": "S-LEDGER-01",
+        "seq": 13,
+        "ts": "2026-12-10T22:12:00+06:00",
+        "received_at": "2026-12-10T22:12:01+06:00",
+        "type": "TRANSFER",
+        "customer": {
+          "id": "C-101",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 500,
+          "last_active_days": 1,
+          "avg_monthly_out": 20000,
+          "home_geo": "Dhaka"
+        },
+        "account_id": "A-101",
+        "amount": 1000,
+        "rail": "NPSB",
+        "device_id": "D-101",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "X-999",
+          "bank": "Other Bank",
+          "name": "Clean Payee",
+          "first_seen": null
+        }
+      },
+      "status": 200,
+      "body": {
+        "decision": "APPROVE",
+        "reason_codes": ["NONE"],
+        "matched_rules": [],
+        "actions": [],
+        "balance_after": 24000,
+        "facts": {
+          "counterparty.confirmed_fraud": false
+        }
+      }
+    },
+    {
+      "wave": "seq",
+      "event": {
+        "session_id": "S-LEDGER-01",
+        "seq": 14,
+        "ts": "2026-12-10T22:13:00+06:00",
+        "received_at": "2026-12-10T22:13:01+06:00",
+        "type": "TRANSFER",
+        "customer": {
+          "id": "C-101",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 500,
+          "last_active_days": 1,
+          "avg_monthly_out": 20000,
+          "home_geo": "Dhaka"
+        },
+        "account_id": "A-101",
+        "amount": 1000,
+        "rail": "INTERNAL",
+        "device_id": "D-101",
+        "geo": "Dhaka",
+        "counterparty": {
+          "account_id": "A-102",
+          "bank": "Byte City Bank",
+          "name": "Mule Two",
+          "first_seen": "2026-12-01"
+        }
+      },
+      "status": 200,
+      "body": {
+        "decision": "DECLINE",
+        "reason_codes": ["MULE_ACTIVITY"],
+        "matched_rules": ["R-CONF-FRAUD"],
+        "actions": [
+          { "type": "FREEZE", "account_id": "A-101" }
+        ],
+        "balance_after": 24000,
+        "facts": {
+          "counterparty.confirmed_fraud": true
+        }
+      }
+    },
+    {
+      "wave": "seq",
+      "no_engine": true,
+      "event": {
+        "session_id": "S-LEDGER-01",
+        "seq": 15,
+        "ts": "2026-12-10T22:14:00+06:00",
+        "received_at": "2026-12-10T22:14:01+06:00",
+        "type": "BILL_PAY",
+        "customer": {
+          "id": "C-101",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 500,
+          "last_active_days": 1,
+          "avg_monthly_out": 20000,
+          "home_geo": "Dhaka"
+        },
+        "account_id": "A-101",
+        "amount": 500,
+        "biller_category": "ELECTRICITY"
+      },
+      "status": 200,
+      "body": {
+        "decision": "DECLINE",
+        "reason_codes": ["ACCOUNT_FROZEN"],
+        "matched_rules": [],
+        "actions": [],
+        "balance_after": 24000
+      }
+    },
+    {
+      "wave": "seq",
+      "no_engine": true,
+      "event": {
+        "session_id": "S-LEDGER-01",
+        "seq": 16,
+        "ts": "2026-12-10T22:15:00+06:00",
+        "received_at": "2026-12-10T22:15:01+06:00",
+        "type": "REMITTANCE_IN",
+        "customer": {
+          "id": "C-101",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 500,
+          "last_active_days": 1,
+          "avg_monthly_out": 20000,
+          "home_geo": "Dhaka"
+        },
+        "account_id": "A-101",
+        "amount": 6000,
+        "source_country": "AE"
+      },
+      "status": 200,
+      "body": {
+        "decision": "APPROVE",
+        "reason_codes": ["NONE"],
+        "matched_rules": [],
+        "actions": [],
+        "balance_after": 30000
+      }
+    },
+    {
+      "wave": "seq",
+      "no_engine": true,
+      "event": {
+        "session_id": "S-LEDGER-01",
+        "seq": 17,
+        "ts": "2026-12-10T22:16:00+06:00",
+        "received_at": "2026-12-10T22:16:01+06:00",
+        "type": "MFS_CASHOUT",
+        "customer": {
+          "id": "C-101",
+          "segment": "SALARIED",
+          "age_band": "26-35",
+          "account_age_days": 500,
+          "last_active_days": 1,
+          "avg_monthly_out": 20000,
+          "home_geo": "Dhaka"
+        },
+        "account_id": "A-101",
+        "amount": 500,
+        "agent_id": "AG-1",
+        "geo": "Dhaka"
+      },
+      "status": 200,
+      "body": {
+        "decision": "DECLINE",
+        "reason_codes": ["ACCOUNT_FROZEN"],
+        "matched_rules": [],
+        "actions": [],
+        "balance_after": 30000
+      }
+    },
+    {
+      "wave": "seq",
+      "event": {
+        "session_id": "S-LEDGER-01",
+        "seq": 18,
+        "ts": "2026-12-10T22:17:00+06:00",
+        "received_at": "2026-12-10T22:17:00+06:00",
+        "type": "SESSION_END"
+      },
+      "status": 200,
+      "body": {
+        "decision": "ACK",
+        "reason_codes": ["NONE"],
+        "matched_rules": [],
+        "actions": []
+      }
+    }
+  ]
+}
