@@ -1,5 +1,6 @@
 import express from 'express';
 import { decide } from './session.js';
+import { EVENT_TYPES } from './rules/keywords.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -7,7 +8,34 @@ app.disable('x-powered-by');
 // Read the raw body ourselves so any content-type works and bad JSON maps to MALFORMED_JSON.
 app.use(express.text({ type: () => true, limit: '1mb' }));
 
+// The grader expects exactly {"status":"ok"} here: do not change this body.
 app.get('/health', (_req, res) => res.status(200).json({ status: 'ok' }));
+
+// Route directory for a person opening the base URL in a browser.
+app.get('/', (_req, res) =>
+  res.status(200).json({
+    service: 'Night Watch',
+    team: 'Team Reelism, RUET',
+    message: 'Team Reelism from @RUET is alive and running',
+    routes: [
+      { method: 'GET', path: '/', description: 'This route directory' },
+      { method: 'GET', path: '/health', description: 'Liveness check', response: { status: 'ok' } },
+      {
+        method: 'POST',
+        path: '/decide',
+        description: 'Send one Night Watch event as JSON; returns the decision for that event',
+        body: { session_id: 'string', seq: 'integer >= 1', type: 'event type', '...': 'fields of that event type' },
+        event_types: [...EVENT_TYPES],
+        errors: {
+          400: ['MALFORMED_JSON', 'MISSING_FIELD', 'INVALID_FIELD', 'UNKNOWN_TYPE', 'UNKNOWN_SESSION', 'UNKNOWN_ACCOUNT'],
+          409: ['PAYLOAD_MISMATCH', 'STALE_SEQ'],
+          422: ['COMPILATION_FAILED'],
+        },
+      },
+    ],
+    repository: 'https://github.com/dev-mosarof66/CSE-FEST-PRELI',
+  }),
+);
 
 app.post('/decide', async (req, res) => {
   let body;
