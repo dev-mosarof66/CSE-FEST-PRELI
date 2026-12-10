@@ -1,0 +1,1095 @@
+{
+ "night": "N-RUSH",
+ "path": "main",
+ "deliveries": [
+  {
+   "status": 200,
+   "wave": "seq",
+   "event": {
+    "session_id": "S-RUSH",
+    "seq": 1,
+    "type": "SESSION_START",
+    "ts": "2026-12-10T22:00:00+06:00",
+    "received_at": "2026-12-10T22:00:00+06:00",
+    "config": {
+     "night_start": "2026-12-10T22:00:00+06:00",
+     "night_end": "2026-12-11T04:00:00+06:00",
+     "hold_capacity_per_hour": 5,
+     "gap_timeout_ms": 1500,
+     "accounts": [
+      {
+       "account_id": "A-1",
+       "customer_id": "C-1",
+       "balance": 10000
+      }
+     ],
+     "rules": {
+      "version": "U-1",
+      "default": {
+       "decision": "APPROVE",
+       "reason": "NONE"
+      },
+      "rules": []
+     }
+    }
+   },
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "status": 200,
+   "wave": "ooo",
+   "block": 0,
+   "event": {
+    "session_id": "S-RUSH",
+    "seq": 31,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:31:00+06:00",
+    "received_at": "2026-12-10T22:31:00+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 1000,
+    "agent_id": "AG-31",
+    "geo": "Dhaka"
+   },
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 0
+   }
+  },
+  {
+   "status": 200,
+   "wave": "ooo",
+   "block": 0,
+   "event": {
+    "session_id": "S-RUSH",
+    "seq": 20,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:20:00+06:00",
+    "received_at": "2026-12-10T22:20:00+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 1000,
+    "agent_id": "AG-20",
+    "geo": "Dhaka"
+   },
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 0
+   }
+  },
+  {
+   "status": 200,
+   "wave": "ooo",
+   "block": 0,
+   "event": {
+    "session_id": "S-RUSH",
+    "seq": 9,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:09:00+06:00",
+    "received_at": "2026-12-10T22:09:00+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 1000,
+    "agent_id": "AG-9",
+    "geo": "Dhaka"
+   },
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 2000,
+    "facts": {}
+   }
+  },
+  {
+   "status": 200,
+   "wave": "ooo",
+   "block": 0,
+   "event": {
+    "session_id": "S-RUSH",
+    "seq": 29,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:29:00+06:00",
+    "received_at": "2026-12-10T22:29:00+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 1000,
+    "agent_id": "AG-29",
+    "geo": "Dhaka"
+   },
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 0
+   }
+  },
+  {
+   "status": 200,
+   "wave": "ooo",
+   "block": 0,
+   "event": {
+    "session_id": "S-RUSH",
+    "seq": 18,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:18:00+06:00",
+    "received_at": "2026-12-10T22:18:00+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 1000,
+    "agent_id": "AG-18",
+    "geo": "Dhaka"
+   },
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 0
+   }
+  },
+  {
+   "status": 200,
+   "wave": "ooo",
+   "block": 0,
+   "event": {
+    "session_id": "S-RUSH",
+    "seq": 7,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:07:00+06:00",
+    "received_at": "2026-12-10T22:07:00+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 1000,
+    "agent_id": "AG-7",
+    "geo": "Dhaka"
+   },
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 4000,
+    "facts": {}
+   }
+  },
+  {
+   "status": 200,
+   "wave": "ooo",
+   "block": 0,
+   "event": {
+    "session_id": "S-RUSH",
+    "seq": 27,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:27:00+06:00",
+    "received_at": "2026-12-10T22:27:00+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 1000,
+    "agent_id": "AG-27",
+    "geo": "Dhaka"
+   },
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 0
+   }
+  },
+  {
+   "status": 200,
+   "wave": "ooo",
+   "block": 0,
+   "event": {
+    "session_id": "S-RUSH",
+    "seq": 16,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:16:00+06:00",
+    "received_at": "2026-12-10T22:16:00+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 1000,
+    "agent_id": "AG-16",
+    "geo": "Dhaka"
+   },
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 0
+   }
+  },
+  {
+   "status": 200,
+   "wave": "ooo",
+   "block": 0,
+   "event": {
+    "session_id": "S-RUSH",
+    "seq": 5,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:05:00+06:00",
+    "received_at": "2026-12-10T22:05:00+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 1000,
+    "agent_id": "AG-5",
+    "geo": "Dhaka"
+   },
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 6000,
+    "facts": {}
+   }
+  },
+  {
+   "status": 200,
+   "wave": "ooo",
+   "block": 0,
+   "event": {
+    "session_id": "S-RUSH",
+    "seq": 25,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:25:00+06:00",
+    "received_at": "2026-12-10T22:25:00+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 1000,
+    "agent_id": "AG-25",
+    "geo": "Dhaka"
+   },
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 0
+   }
+  },
+  {
+   "status": 200,
+   "wave": "ooo",
+   "block": 0,
+   "event": {
+    "session_id": "S-RUSH",
+    "seq": 14,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:14:00+06:00",
+    "received_at": "2026-12-10T22:14:00+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 1000,
+    "agent_id": "AG-14",
+    "geo": "Dhaka"
+   },
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 0
+   }
+  },
+  {
+   "status": 200,
+   "wave": "ooo",
+   "block": 0,
+   "event": {
+    "session_id": "S-RUSH",
+    "seq": 3,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:03:00+06:00",
+    "received_at": "2026-12-10T22:03:00+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 1000,
+    "agent_id": "AG-3",
+    "geo": "Dhaka"
+   },
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 8000,
+    "facts": {}
+   }
+  },
+  {
+   "status": 200,
+   "wave": "ooo",
+   "block": 0,
+   "event": {
+    "session_id": "S-RUSH",
+    "seq": 23,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:23:00+06:00",
+    "received_at": "2026-12-10T22:23:00+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 1000,
+    "agent_id": "AG-23",
+    "geo": "Dhaka"
+   },
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 0
+   }
+  },
+  {
+   "status": 200,
+   "wave": "ooo",
+   "block": 0,
+   "event": {
+    "session_id": "S-RUSH",
+    "seq": 12,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:12:00+06:00",
+    "received_at": "2026-12-10T22:12:00+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 1000,
+    "agent_id": "AG-12",
+    "geo": "Dhaka"
+   },
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 0
+   }
+  },
+  {
+   "status": 200,
+   "wave": "ooo",
+   "block": 0,
+   "event": {
+    "session_id": "S-RUSH",
+    "seq": 21,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:21:00+06:00",
+    "received_at": "2026-12-10T22:21:00+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 1000,
+    "agent_id": "AG-21",
+    "geo": "Dhaka"
+   },
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 0
+   }
+  },
+  {
+   "status": 200,
+   "wave": "ooo",
+   "block": 0,
+   "event": {
+    "session_id": "S-RUSH",
+    "seq": 10,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:10:00+06:00",
+    "received_at": "2026-12-10T22:10:00+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 1000,
+    "agent_id": "AG-10",
+    "geo": "Dhaka"
+   },
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 1000,
+    "facts": {}
+   }
+  },
+  {
+   "status": 200,
+   "wave": "ooo",
+   "block": 0,
+   "event": {
+    "session_id": "S-RUSH",
+    "seq": 30,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:30:00+06:00",
+    "received_at": "2026-12-10T22:30:00+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 1000,
+    "agent_id": "AG-30",
+    "geo": "Dhaka"
+   },
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 0
+   }
+  },
+  {
+   "status": 200,
+   "wave": "ooo",
+   "block": 0,
+   "event": {
+    "session_id": "S-RUSH",
+    "seq": 19,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:19:00+06:00",
+    "received_at": "2026-12-10T22:19:00+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 1000,
+    "agent_id": "AG-19",
+    "geo": "Dhaka"
+   },
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 0
+   }
+  },
+  {
+   "status": 200,
+   "wave": "ooo",
+   "block": 0,
+   "event": {
+    "session_id": "S-RUSH",
+    "seq": 8,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:08:00+06:00",
+    "received_at": "2026-12-10T22:08:00+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 1000,
+    "agent_id": "AG-8",
+    "geo": "Dhaka"
+   },
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 3000,
+    "facts": {}
+   }
+  },
+  {
+   "status": 200,
+   "wave": "ooo",
+   "block": 0,
+   "event": {
+    "session_id": "S-RUSH",
+    "seq": 28,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:28:00+06:00",
+    "received_at": "2026-12-10T22:28:00+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 1000,
+    "agent_id": "AG-28",
+    "geo": "Dhaka"
+   },
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 0
+   }
+  },
+  {
+   "status": 200,
+   "wave": "ooo",
+   "block": 0,
+   "event": {
+    "session_id": "S-RUSH",
+    "seq": 17,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:17:00+06:00",
+    "received_at": "2026-12-10T22:17:00+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 1000,
+    "agent_id": "AG-17",
+    "geo": "Dhaka"
+   },
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 0
+   }
+  },
+  {
+   "status": 200,
+   "wave": "ooo",
+   "block": 0,
+   "event": {
+    "session_id": "S-RUSH",
+    "seq": 6,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:06:00+06:00",
+    "received_at": "2026-12-10T22:06:00+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 1000,
+    "agent_id": "AG-6",
+    "geo": "Dhaka"
+   },
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 5000,
+    "facts": {}
+   }
+  },
+  {
+   "status": 200,
+   "wave": "ooo",
+   "block": 0,
+   "event": {
+    "session_id": "S-RUSH",
+    "seq": 26,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:26:00+06:00",
+    "received_at": "2026-12-10T22:26:00+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 1000,
+    "agent_id": "AG-26",
+    "geo": "Dhaka"
+   },
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 0
+   }
+  },
+  {
+   "status": 200,
+   "wave": "ooo",
+   "block": 0,
+   "event": {
+    "session_id": "S-RUSH",
+    "seq": 15,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:15:00+06:00",
+    "received_at": "2026-12-10T22:15:00+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 1000,
+    "agent_id": "AG-15",
+    "geo": "Dhaka"
+   },
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 0
+   }
+  },
+  {
+   "status": 200,
+   "wave": "ooo",
+   "block": 0,
+   "event": {
+    "session_id": "S-RUSH",
+    "seq": 4,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:04:00+06:00",
+    "received_at": "2026-12-10T22:04:00+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 1000,
+    "agent_id": "AG-4",
+    "geo": "Dhaka"
+   },
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 7000,
+    "facts": {}
+   }
+  },
+  {
+   "status": 200,
+   "wave": "ooo",
+   "block": 0,
+   "event": {
+    "session_id": "S-RUSH",
+    "seq": 24,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:24:00+06:00",
+    "received_at": "2026-12-10T22:24:00+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 1000,
+    "agent_id": "AG-24",
+    "geo": "Dhaka"
+   },
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 0
+   }
+  },
+  {
+   "status": 200,
+   "wave": "ooo",
+   "block": 0,
+   "event": {
+    "session_id": "S-RUSH",
+    "seq": 13,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:13:00+06:00",
+    "received_at": "2026-12-10T22:13:00+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 1000,
+    "agent_id": "AG-13",
+    "geo": "Dhaka"
+   },
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 0
+   }
+  },
+  {
+   "status": 200,
+   "wave": "ooo",
+   "block": 0,
+   "event": {
+    "session_id": "S-RUSH",
+    "seq": 2,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:02:00+06:00",
+    "received_at": "2026-12-10T22:02:00+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 1000,
+    "agent_id": "AG-2",
+    "geo": "Dhaka"
+   },
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 9000,
+    "facts": {}
+   }
+  },
+  {
+   "status": 200,
+   "wave": "ooo",
+   "block": 0,
+   "event": {
+    "session_id": "S-RUSH",
+    "seq": 22,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:22:00+06:00",
+    "received_at": "2026-12-10T22:22:00+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 1000,
+    "agent_id": "AG-22",
+    "geo": "Dhaka"
+   },
+   "body": {
+    "decision": "DECLINE",
+    "reason_codes": [
+     "INSUFFICIENT_FUNDS"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 0
+   }
+  },
+  {
+   "status": 200,
+   "wave": "ooo",
+   "block": 0,
+   "event": {
+    "session_id": "S-RUSH",
+    "seq": 11,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:11:00+06:00",
+    "received_at": "2026-12-10T22:11:00+06:00",
+    "customer": {
+     "id": "C-1",
+     "segment": "SALARIED",
+     "age_band": "26-35",
+     "avg_monthly_out": 30000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 900,
+     "last_active_days": 1
+    },
+    "account_id": "A-1",
+    "amount": 1000,
+    "agent_id": "AG-11",
+    "geo": "Dhaka"
+   },
+   "body": {
+    "decision": "APPROVE",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": [],
+    "balance_after": 0,
+    "facts": {}
+   }
+  },
+  {
+   "status": 200,
+   "wave": "seq",
+   "event": {
+    "session_id": "S-RUSH",
+    "seq": 32,
+    "type": "SESSION_END",
+    "ts": "2026-12-10T22:59:00+06:00",
+    "received_at": "2026-12-10T22:59:00+06:00"
+   },
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  }
+ ]
+}

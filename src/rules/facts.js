@@ -28,10 +28,11 @@ function collect(cond, seen, out) {
 export function readKeywords(rules) {
   const seen = new Set();
   const out = [];
-  for (const r of rules) {
-    if (r.enabled === false) continue;
-    collect(r.when, seen, out);
-  }
+  const ordered = rules
+    .filter((r) => r.enabled !== false)
+    .slice()
+    .sort((a, b) => (a.priority - b.priority) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  for (const r of ordered) collect(r.when, seen, out);
   return out;
 }
 

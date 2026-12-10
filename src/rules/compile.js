@@ -68,8 +68,9 @@ function stripOutcome(text) {
     // active decision forms
     s = s.replace(/\b(?:then\s+|so\s+)?(?:declin(?:e|es|ed|ing)|hold(?:s|ing)?|held|approv(?:e|es|ed|ing))\b(?:\s+(?:it|this|them|the (?:transfer|payment|transaction|event|money)))?(?:\s+for the analysts)?/gi, ' ');
     // reason
-    s = s.replace(/\bas (?:an? )?(?:account takeover|mule activity|social engineering scam|card testing|dormant reactivation)\b/gi, ' ');
-    s = s.replace(/\bwith no fraud reason\b/gi, ' ');
+    s = s.replace(/\bas (?:an? |a case of |the )?(?:account takeover|mule activity|social engineering scam|card testing|dormant reactivation)\b/gi, ' ');
+    s = s.replace(/\b(?:account takeover|mule activity|social engineering scam|card testing|dormant reactivation)\b/gi, ' ');
+    s = s.replace(/\b(?:with|for|giving|and)?\s*no fraud reason\b/gi, ' ');
     // freeze
     s = s.replace(/,?\s*(?:and\s+)?(?:also\s+)?freez(?:e|es|ing)\s+the account\b/gi, ' ');
     s = s.replace(/,?\s*(?:and\s+)?the account (?:is|gets|will be) frozen\b/gi, ' ');
@@ -92,12 +93,47 @@ function stripOutcome(text) {
     .trim();
 }
 
-/** Split on connective strings at top level: not inside (...) or "...", and not "or more"/"or less". */
+// Event-kind enumerations inside ONE leaf ("transfers or MFS cash-outs") are not connectives.
+const EVENT_NOUN_END = /(?:transfers?|cash-?outs?|log-?ins?|logins?|logged[ -]in|payments?|swaps?|changes?|resets?|credits?|remittances?)\s*$/i;
+const EVENT_NOUN_START = /^\s*(?:made |sent |did |paid |used |tried )?(?:an? |the )?(?:mfs |card |bill |incoming |salary |sim |device |password )?(?:transfers?|cash-?outs?|log-?ins?|logins?|logged[ -]in|payments?|swaps?|changes?|resets?|credits?|remittances?)\b/i;
+// Where a new condition (not another list value) begins.
+const COND_START = /^\s*(?:the (?!number\b|string\b)|it\b|it'?s\b|its\b|their\b|they\b|this\b|these\b|either\b|both\b|all of\b|any (?:one )?of\b|each of\b|every\b|whether\b|there\b|neither\b)/i;
+const LIST_OP_AT = /^(?:is|are) (?:one|none) of\b|^contains? any of\b/;
+
+/**
+ * Split on connective strings at top level. Never splits:
+ *  - inside (...) or "..."
+ *  - "X or more" / "X or less" (boundaries)
+ *  - the connective owned by an open "both ... and" / "either ... or" bracket
+ *  - between event kinds of one description ("transfers or MFS cash-outs")
+ *  - inside a membership list ("is one of NPSB, BEFTN, or RTGS") unless a new condition starts
+ *  - before ", ignoring case"
+ */
+// Every connective, longest first: brackets must see all of them, whichever split is running.
+const CONNECTIVES = ['; and ', ', and ', '; or ', ', or ', ' and ', ' or '];
+
+function sepGuardsOk(text, low, last, i, sep, inList) {
+  const rest = low.slice(i + sep.length);
+  const before = low.slice(last, i);
+  const isOr = /\bor\b/.test(sep);
+  if (isOr && /^\s*(?:more|less)\b/.test(rest)) return false; // "X or more"
+  if (isOr && /\bmissing\s*$/.test(before) && /^\s*null\b/.test(rest)) return false; // "missing or null"
+  if (/^[a-z]/.test(sep) && i > 0 && /[a-z0-9]/.test(low[i - 1])) return false;
+  if (/[a-z]$/.test(sep) && /^[a-z0-9]/.test(rest)) return false;
+  if (/^\s*ignoring case\b/.test(rest)) return false;
+  if (/^\s*"/.test(rest) && /"\s*$/.test(text.slice(last, i))) return false; // "A", "B", and "C"
+  if (EVENT_NOUN_END.test(before) && EVENT_NOUN_START.test(rest)) return false; // "transfers or logins"
+  if (inList && !COND_START.test(rest)) return false; // "is one of NPSB, BEFTN, or RTGS"
+  return true;
+}
+
 function splitTop(text, seps) {
   const low = text.toLowerCase();
   const parts = [];
+  const pend = []; // open both/either brackets: the connective each one owns
   let depth = 0;
   let inQ = false;
+  let inList = false;
   let last = 0;
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
@@ -106,21 +142,28 @@ function splitTop(text, seps) {
     if (ch === '(') { depth++; continue; }
     if (ch === ')') { depth = Math.max(0, depth - 1); continue; }
     if (depth > 0) continue;
-    for (const sep of seps) {
-      if (!low.startsWith(sep, i)) continue;
-      const rest = low.slice(i + sep.length);
-      // "X or more" / "X or less" are boundaries, not connectives
-      if (/\bor\b/.test(sep) && /^\s*(?:more|less)\b/.test(rest)) continue;
-      // word-boundary guard for separators that start/end with a letter
-      if (/^[a-z]/.test(sep) && i > 0 && /[a-z0-9]/.test(low[i - 1])) continue;
-      if (/[a-z]$/.test(sep) && /^[a-z0-9]/.test(rest)) continue;
-      // a quoted list continuing ( "A", "B", and "C" ) is not a split point
-      if (/^\s*"/.test(rest) && /"\s*$/.test(text.slice(last, i))) continue;
-      parts.push(text.slice(last, i));
-      last = i + sep.length;
-      i = last - 1;
-      break;
+
+    const atWord = i === 0 || !/[a-z0-9']/.test(low[i - 1]);
+    if (atWord) {
+      const tail = low.slice(i);
+      if (/^both\b(?!\s+(?:ends?|sides?|of|times)\b)/.test(tail)) pend.push('and');
+      else if (/^either\b(?!\s+(?:ends?|sides?|of|way)\b)/.test(tail)) pend.push('or');
+      if (LIST_OP_AT.test(tail)) inList = true;
     }
+
+    // 1) a connective owned by an open bracket is consumed, never split on
+    const conn = CONNECTIVES.find((c) => low.startsWith(c, i) && sepGuardsOk(text, low, last, i, c, inList));
+    if (conn && pend.length) {
+      const kind = /\band\b/.test(conn) ? 'and' : 'or';
+      if (pend[pend.length - 1] === kind) { pend.pop(); i += conn.length - 1; continue; }
+    }
+    // 2) otherwise split on the requested separators
+    const sep = seps.find((s) => low.startsWith(s, i) && sepGuardsOk(text, low, last, i, s, inList));
+    if (!sep) continue;
+    parts.push(text.slice(last, i));
+    last = i + sep.length;
+    i = last - 1;
+    inList = false;
   }
   parts.push(text.slice(last));
   return parts.map((p) => p.trim()).filter(Boolean);
@@ -172,14 +215,28 @@ function parseOp(phrase) {
   if ((m = /\b(?:is|are) none of\b\s*(.*)$/i.exec(t))) return { op: 'not_in', value: parseList(m[1]) };
   if ((m = /\b(?:is|are) one of\b\s*(.*)$/i.exec(t))) return { op: 'in', value: parseList(m[1]) };
 
-  if ((m = /\bat least\s+(?:the number\s+)?(-?\d+)/i.exec(low))) return { op: 'gte', value: Number(m[1]) };
-  if ((m = /\bno more than\s+(?:the number\s+)?(-?\d+)/i.exec(low))) return { op: 'lte', value: Number(m[1]) };
-  if ((m = /\bno less than\s+(?:the number\s+)?(-?\d+)/i.exec(low))) return { op: 'gte', value: Number(m[1]) };
-  if ((m = /\bmore than\s+(?:the number\s+)?(-?\d+)/i.exec(low))) return { op: 'gt', value: Number(m[1]) };
-  if ((m = /\bless than\s+(?:the number\s+)?(-?\d+)/i.exec(low))) return { op: 'lt', value: Number(m[1]) };
-  let idx;
-  if ((idx = low.search(/\bor more\b/)) !== -1) { const v = lastIntBefore(low, idx); if (v !== null) return { op: 'gte', value: v }; }
-  if ((idx = low.search(/\bor less\b/)) !== -1) { const v = lastIntBefore(low, idx); if (v !== null) return { op: 'lte', value: v }; }
+  // Boundaries. A feature description may itself carry a threshold ("payments of at least
+  // 10000 Taka ... is 2 or more"); the rule's comparison is always the LAST boundary said.
+  const cands = [];
+  const scan = (re, op, valueFrom) => {
+    for (const mm of low.matchAll(re)) {
+      const v = valueFrom(mm);
+      if (v !== null && v !== undefined && !Number.isNaN(v)) cands.push({ idx: mm.index, op, value: v });
+    }
+  };
+  const N = '(?:the number\\s+)?(-?\\d+)';
+  scan(new RegExp(`\\bat least\\s+${N}`, 'g'), 'gte', (mm) => Number(mm[1]));
+  scan(new RegExp(`\\bno more than\\s+${N}`, 'g'), 'lte', (mm) => Number(mm[1]));
+  scan(new RegExp(`\\bno less than\\s+${N}`, 'g'), 'gte', (mm) => Number(mm[1]));
+  scan(new RegExp(`(?<!\\bno )\\bmore than\\s+${N}`, 'g'), 'gt', (mm) => Number(mm[1]));
+  scan(new RegExp(`(?<!\\bno )\\bless than\\s+${N}`, 'g'), 'lt', (mm) => Number(mm[1]));
+  scan(/\bor more\b/g, 'gte', (mm) => lastIntBefore(low, mm.index));
+  scan(/\bor less\b/g, 'lte', (mm) => lastIntBefore(low, mm.index));
+  if (cands.length) {
+    cands.sort((a, b) => a.idx - b.idx);
+    const c = cands[cands.length - 1];
+    return { op: c.op, value: c.value };
+  }
 
   if ((m = /\b(?:is|are|was) (?:not equal to|something other than|different from)\s+(.+)$/i.exec(t))) return { op: 'neq', value: parseScalar(m[1]) };
   if ((m = /\bdoes not equal\s+(.+)$/i.exec(t))) return { op: 'neq', value: parseScalar(m[1]) };
@@ -190,6 +247,9 @@ function parseOp(phrase) {
   }
   if ((m = /\b(?:is|was|are|reads|says)\s+(the string\s+"[^"]*"|"[^"]*")/i.exec(t))) return { op: 'eq', value: parseScalar(m[1]) };
   if ((m = /\b(?:is|was)\s+(?:the number\s+)?(-?\d+)\b(?!\s*(?:minutes?|days?|taka|or\b))/i.exec(t))) return { op: 'eq', value: Number(m[1]) };
+  // An open-text value is always quoted; a lone quoted value with no other operator is equality.
+  const quoted = [...t.matchAll(/"([^"]*)"/g)];
+  if (quoted.length === 1) return { op: 'eq', value: quoted[0][1] };
   return null;
 }
 
@@ -550,64 +610,95 @@ function parseLeaf(phrase) {
 // =============================================================================
 const AND_SEPS = [', and ', '; and ', ';', ' and '];
 const OR_SEPS = [', or ', '; or ', ' or '];
-const LIST_SEPS = ['; and ', ';', ', and ', ', or ', ', ', ' and '];
+const LIST_SEPS = ['; and ', '; or ', ';', ', and ', ', or ', ', ', ' and ', ' or '];
+const GROUP_START = /^(?:both|either|it is not the case that|all of|any (?:one )?of|each of|every one of|at least one of|(?:two|three|four|five|six) things)\b/i;
+const HEADER = '(?:all of (?:these|the following)|every one of (?:these|the following)|each of (?:these|the following)|any one of (?:these|the following)|any of (?:these|the following)|at least one of (?:these|the following)|(?:two|three|four|five|six) things)';
 
+const isFragment = (p) => !GROUP_START.test(p) && resolveFact(p) === null && parseOp(p) === null;
+
+/** Items of a headed list; a piece that names nothing and compares nothing rejoins its neighbour. */
 function splitList(text) {
-  return splitTop(text.trim(), LIST_SEPS);
+  const raw = splitTop(text.trim(), LIST_SEPS);
+  const out = [];
+  for (const p of raw) {
+    if (out.length && isFragment(p)) out[out.length - 1] = `${out[out.length - 1]}, ${p}`;
+    else out.push(p);
+  }
+  return out;
+}
+
+/** "A, B, and C" without a header: flatten a part into a comma list only if every piece names a fact. */
+function flattenWeak(parts) {
+  const out = [];
+  for (const p of parts) {
+    const pieces = GROUP_START.test(p) ? [p] : splitTop(p, [', ']);
+    if (pieces.length > 1 && pieces.every((x) => GROUP_START.test(x) || resolveFact(x) !== null)) out.push(...pieces);
+    else out.push(p);
+  }
+  return out;
 }
 
 function parseCondition(text, depth = 0) {
-  let t = text.trim()
+  const t = text.trim()
     .replace(/^(?:if|when|whenever|where|whether)\s+/i, '')
     .replace(/^[\s,;:]+|[\s,;:.]+$/g, '')
+    .replace(/^(?:and|or)\s+/i, '')
     .trim();
   if (!t) return { all: [] };
-  if (depth > 12) return parseLeaf(t) || { fact: 'unknown.unresolved', op: 'eq', value: true };
-
+  const leaf = () => parseLeaf(t) || { fact: 'unknown.unresolved', op: 'eq', value: true };
+  if (depth > 12) return leaf();
+  const sub = (p) => parseCondition(p, depth + 1);
   let m;
+
   // empty groups said explicitly
   if (/^all of an empty list of conditions\b/i.test(t)) return { all: [] };
   if (/^any (?:one )?of an empty list of conditions\b/i.test(t)) return { any: [] };
 
-  // negation over a whole group
-  if ((m = /^it is not the case that\s+(.+)$/i.exec(t))) return { not: parseCondition(m[1], depth + 1) };
+  // negation over a headed list ("it is not the case that all of these: ...")
+  if ((m = new RegExp(`^it is not the case that\\s+(${HEADER}.*)$`, 'i').exec(t))) return { not: sub(m[1]) };
 
-  // list headers
+  // headed lists at the start span the rest of the text
   if ((m = /^(?:all of (?:these|the following)|every one of (?:these|the following)|each of (?:these|the following))\s*:?\s*(.+)$/i.exec(t))) {
-    return { all: splitList(m[1]).map((p) => parseCondition(p, depth + 1)) };
+    return { all: splitList(m[1]).map(sub) };
   }
   if ((m = /^(?:any one of (?:these|the following)|any of (?:these|the following)|at least one of (?:these|the following))\s*:?\s*(.+)$/i.exec(t))) {
-    return { any: splitList(m[1]).map((p) => parseCondition(p, depth + 1)) };
+    return { any: splitList(m[1]).map(sub) };
   }
   if ((m = /^(?:two|three|four|five|six) things\s*:?\s*(.+)$/i.exec(t))) {
-    return { all: splitList(m[1]).map((p) => parseCondition(p, depth + 1)) };
+    return { all: splitList(m[1]).map(sub) };
   }
 
-  // "both X and Y"
+  // a headed list later in the text: everything before it is a separate part
+  if ((m = new RegExp(`^(.*?)(?:,\\s*)?\\b(and|or)?\\s*(${HEADER})\\s*:\\s*(.+)$`, 'i').exec(t))
+      && m[1].trim() && !/\bthat\s*$/i.test(m[1]) && !/\bcontains?\s*$/i.test(m[1])) {
+    const headParts = splitTop(m[1].replace(/[\s,;]+$/, ''), m[2]?.toLowerCase() === 'or' ? OR_SEPS : AND_SEPS);
+    const tail = sub(`${m[3]}: ${m[4]}`);
+    const items = [...flattenWeak(headParts).map(sub), tail];
+    return m[2]?.toLowerCase() === 'or' ? { any: items } : { all: items };
+  }
+
+  // top-level connectives first: a both/either bracket keeps its own connective
+  const andParts = splitTop(t, AND_SEPS);
+  if (andParts.length > 1) return { all: flattenWeak(andParts).map(sub) };
+  const orParts = splitTop(t, OR_SEPS);
+  if (orParts.length > 1) return { any: flattenWeak(orParts).map(sub) };
+
+  // the whole text is one group
+  if ((m = /^it is not the case that\s+(.+)$/i.exec(t))) return { not: sub(m[1]) };
   if (/^both\b/i.test(t)) {
     const parts = splitTop(t.replace(/^both\s+/i, ''), AND_SEPS);
-    if (parts.length > 1) return { all: parts.map((p) => parseCondition(p, depth + 1)) };
+    if (parts.length > 1) return { all: parts.map(sub) };
   }
-  // "either X or Y"
   if (/^either\b/i.test(t)) {
     const parts = splitTop(t.replace(/^either\s+/i, ''), OR_SEPS);
-    if (parts.length > 1) return { any: parts.map((p) => parseCondition(p, depth + 1)) };
+    if (parts.length > 1) return { any: parts.map(sub) };
   }
 
-  // a list header in the middle ("... when all of these hold: a; b") — split before it
-  if ((m = /^(.*?)\s*(?:,\s*)?(all of these|any one of these|any of these)\s*:\s*(.+)$/i.exec(t)) && m[1].trim()) {
-    // the head is a separate AND part
-    const head = parseCondition(m[1], depth + 1);
-    const tail = parseCondition(`${m[2]}: ${m[3]}`, depth + 1);
-    return { all: [head, tail] };
-  }
+  // "A, B, and C" spelled with commas only
+  const weak = flattenWeak([t]);
+  if (weak.length > 1) return { all: weak.map(sub) };
 
-  const andParts = splitTop(t, AND_SEPS);
-  if (andParts.length > 1) return { all: andParts.map((p) => parseCondition(p, depth + 1)) };
-  const orParts = splitTop(t, OR_SEPS);
-  if (orParts.length > 1) return { any: orParts.map((p) => parseCondition(p, depth + 1)) };
-
-  return parseLeaf(t) || { fact: 'unknown.unresolved', op: 'eq', value: true };
+  return leaf();
 }
 
 // =============================================================================
