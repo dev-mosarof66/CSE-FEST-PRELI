@@ -1,7 +1,7 @@
 // Live check of the Gemini compiler on Night 0 rulesets. Run: node --env-file=.env tests/compile.live.js
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { geminiCompile as compileRuleset } from '../src/rules/gemini.js';
+import { geminiCompile as compileRuleset, llmProviders } from '../src/rules/gemini.js';
 
 const night = JSON.parse(readFileSync(new URL('../fixtures/night0.json', import.meta.url), 'utf8'));
 const R1 = night.deliveries[0].event.config.rules;
@@ -10,7 +10,7 @@ const ATO02 = { all: [{ fact: 'f.mins_since_sim_swap', op: 'lte', value: 60 }, {
   { any: [{ fact: 'event.amount', op: 'gte', value: 50000 }, { fact: 'f.out_count_10m', op: 'gte', value: 1 }] }] };
 const ATO03 = { all: [{ fact: 'f.failed_logins_45m', op: 'gte', value: 2 }, { fact: 'f.mins_since_sim_swap', op: 'lte', value: 60 }] };
 
-console.log('GEMINI_API_KEY set:', Boolean(process.env.GEMINI_API_KEY), '| model:', process.env.GEMINI_MODEL || '(default)');
+console.log('providers:', llmProviders().join(' -> ') || '(none configured)');
 for (const [name, rs, golden] of [['R-1', R1, [ATO02]], ['R-2', R2, [ATO02, ATO03]]]) {
   const t0 = Date.now();
   const r = await compileRuleset(rs);

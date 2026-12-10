@@ -128,27 +128,81 @@ function withTimeout(p, ms) {
 const MODELS = [MODEL, ...(process.env.GEMINI_FALLBACK_MODELS ?? 'gemini-3.1-flash-lite').split(',').map((s) => s.trim()).filter(Boolean)]
   .filter((m, i, a) => a.indexOf(m) === i);
 
-/** One call, all texts. Tries each model in turn on quota / server errors / timeouts. */
+// Grok (xAI), second provider: XAI_API_KEY (or GROK_API_KEY). Responses API, reasoning off on grok-4.3.
+const GROK_KEY = () => process.env.XAI_API_KEY || process.env.GROK_API_KEY || '';
+const GROK_MODEL = process.env.GROK_MODEL || 'grok-4.3';
+const GROK_EFFORT = process.env.GROK_REASONING ?? 'none'; // none | low | medium | high | off (= don't send)
+const GROK_URL = process.env.GROK_BASE_URL || 'https://api.x.ai/v1';
+
+function parseAnswer(raw) {
+  const s = String(raw || '').trim().replace(/^```(?:json)?\s*|\s*```$/g, '');
+  const out = JSON.parse(s);
+  const rules = Array.isArray(out) ? out : out.rules;
+  if (!Array.isArray(rules)) throw new Error('answer has no rules array');
+  return rules;
+}
+
+async function callGemini(model, contents, ms) {
+  const config = { temperature: 0, responseMimeType: 'application/json', systemInstruction: PROMPT };
+  if (THINKING !== 'off') config.thinkingConfig = { thinkingLevel: THINKING };
+  const res = await withTimeout(client().models.generateContent({ model, contents, config }), ms);
+  return parseAnswer(res.text);
+}
+
+async function callGrok(model, contents, ms) {
+  const body = { model, temperature: 0, input: [{ role: 'system', content: PROMPT }, { role: 'user', content: contents }] };
+  if (GROK_EFFORT !== 'off') body.reasoning = { effort: GROK_EFFORT };
+  const res = await fetch(`${GROK_URL}/responses`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${GROK_KEY()}` },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(Math.max(500, ms)),
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(`${res.status} ${text.slice(0, 140)}`);
+  const data = JSON.parse(text);
+  let answer = typeof data.output_text === 'string' ? data.output_text : '';
+  if (!answer && Array.isArray(data.output)) {
+    answer = data.output.filter((o) => o.type === 'message').flatMap((o) => o.content || [])
+      .filter((c) => typeof c.text === 'string').map((c) => c.text).join('');
+  }
+  return parseAnswer(answer);
+}
+
+/** Providers in order (LLM_ORDER, default "gemini,grok"); only those with credentials. */
+function providers() {
+  const list = [];
+  for (const name of (process.env.LLM_ORDER || 'gemini,grok').split(',').map((s) => s.trim().toLowerCase())) {
+    if (name === 'gemini' && client()) for (const m of MODELS) list.push({ name: `gemini ${m}`, call: (c, ms) => callGemini(m, c, ms) });
+    if (name === 'grok' && GROK_KEY()) list.push({ name: `grok ${GROK_MODEL}`, call: (c, ms) => callGrok(GROK_MODEL, c, ms) });
+  }
+  return list;
+}
+
+// A provider that just failed is skipped for a while, so a dead key doesn't cost time on every ruleset.
+const coolUntil = new Map();
+const COOL_MS = Number(process.env.LLM_COOLDOWN_MS) || 60_000;
+
+/** One call, all texts. Tries each provider/model in turn on quota / server errors / timeouts. */
 async function askGemini(texts, feedback, deadline) {
-  const c = client();
-  if (!c) throw new Error('no Gemini credentials (GEMINI_API_KEY or Vertex env)');
+  let all = providers();
+  if (!all.length) throw new Error('no LLM credentials (GEMINI_API_KEY / Vertex env / XAI_API_KEY)');
+  const warm = all.filter((p) => (coolUntil.get(p.name) || 0) <= Date.now());
+  if (warm.length) all = warm; // if everything is cooling down, try them all anyway
   let contents = texts.map((t, i) => `RULE TEXT ${i + 1}:\n${t}`).join('\n\n');
   if (feedback) contents += `\n\nYour previous answer had problems:\n${feedback}\nFix them and answer again with the JSON only.`;
   let lastErr;
-  for (const model of MODELS) {
+  for (const [i, p] of all.entries()) {
     const left = deadline - Date.now() - 100;
     if (left < 700) break;
-    const config = { temperature: 0, responseMimeType: 'application/json', systemInstruction: PROMPT };
-    if (THINKING !== 'off') config.thinkingConfig = { thinkingLevel: THINKING };
     try {
-      const isLast = model === MODELS[MODELS.length - 1];
-      const res = await withTimeout(c.models.generateContent({ model, contents, config }), isLast ? left : Math.min(left, PER_MODEL_MS));
-      const raw = (res.text || '').trim().replace(/^```(?:json)?\s*|\s*```$/g, '');
-      const out = JSON.parse(raw);
-      return Array.isArray(out) ? out : out.rules;
+      const out = await p.call(contents, i === all.length - 1 ? left : Math.min(left, PER_MODEL_MS));
+      coolUntil.delete(p.name);
+      return out;
     } catch (err) {
       lastErr = err;
-      console.warn(`gemini ${model}: ${String(err.message).slice(0, 160)}`);
+      coolUntil.set(p.name, Date.now() + COOL_MS);
+      console.warn(`${p.name}: ${String(err.message).slice(0, 160)}`);
     }
   }
   throw lastErr ?? new Error('no time left');
@@ -227,5 +281,8 @@ export async function geminiCompile(ruleset) {
   }
 }
 
-/** True when Gemini credentials are configured. */
-export function geminiEnabled() { return Boolean(client()); }
+/** True when any LLM provider (Gemini or Grok) has credentials. */
+export function geminiEnabled() { return providers().length > 0; }
+
+/** Names of the configured providers, in order (for logs / tests). */
+export function llmProviders() { return providers().map((p) => p.name); }
