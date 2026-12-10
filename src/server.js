@@ -33,7 +33,6 @@ app.get('/', (_req, res) =>
         },
       },
     ],
-    repository: 'https://github.com/dev-mosarof66/CSE-FEST-PRELI',
   }),
 );
 
