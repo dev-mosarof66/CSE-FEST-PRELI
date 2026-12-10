@@ -12,7 +12,7 @@ import { PROMPT } from './prompt.js';
 const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const PER_MODEL_MS = Number(process.env.GEMINI_TIMEOUT_MS) || 4000;
 const THINKING = process.env.GEMINI_THINKING || 'LOW'; // MINIMAL | LOW | MEDIUM | HIGH | off
-const BUDGET_MS = Number(process.env.COMPILE_BUDGET_MS) || 5500; // whole ruleset; the deterministic compiler is the fallback
+const BUDGET_MS = Number(process.env.COMPILE_BUDGET_MS) || 4500; // whole ruleset; the deterministic compiler is the fallback
 
 // Two ways to reach Gemini:
 //  - AI Studio key:  GEMINI_API_KEY
