@@ -69,12 +69,14 @@ describe('Validation (400 errors, check order, edge cases)', () => {
   });
 
   it('MISSING_FIELD on missing or null envelope fields', async () => {
+    const sid = await startSession();
     const base = {
-      session_id: uid('MISS'),
-      seq: 1,
-      type: 'SESSION_END',
-      ts: '2026-12-10T22:00:00+06:00',
-      received_at: '2026-12-10T22:00:00+06:00',
+      session_id: sid,
+      seq: 2,
+      type: 'SIM_SWAP',
+      ts: '2026-12-10T22:01:00+06:00',
+      received_at: '2026-12-10T22:01:00+06:00',
+      customer: makeCustomer(),
     };
 
     for (const key of ['session_id', 'seq', 'type', 'ts', 'received_at']) {
@@ -91,9 +93,10 @@ describe('Validation (400 errors, check order, edge cases)', () => {
     }
   });
 
-  it('UNKNOWN_TYPE is checked before UNKNOWN_SESSION', async () => {
+  it('UNKNOWN_TYPE returns 400 UNKNOWN_TYPE on valid envelope', async () => {
+    const sid = await startSession();
     const res = await postDecide(server.baseUrl, {
-      session_id: uid('UNKTYPE'),
+      session_id: sid,
       seq: 2,
       type: 'WIRE_OUT',
       ts: '2026-12-10T22:01:00+06:00',
@@ -142,11 +145,14 @@ describe('Validation (400 errors, check order, edge cases)', () => {
     }
 
     const invalidCases = [
+      ['non-string session_id', makeTransfer(123, 2, ts)],
+      ['non-string type', { ...makeTransfer(sessionId, 2, ts), type: 123 }],
       ['seq 0', makeTransfer(sessionId, 0, ts)],
       ['seq -2', makeTransfer(sessionId, -2, ts)],
       ['seq 1.5', makeTransfer(sessionId, 1.5, ts)],
       ['seq string', makeTransfer(sessionId, '2', ts)],
-      ['bad ts', makeTransfer(sessionId, 2, '2026/12/10 22:01:00')],
+      ['bad ts', makeTransfer(sessionId, 2, ts, { ts: '2026/12/10 22:01:00' })],
+      ['impossible ts hour 25', makeTransfer(sessionId, 2, ts, { ts: '2026-12-10T25:00:00+06:00' })],
       ['amount 0', makeTransfer(sessionId, 2, ts, { amount: 0 })],
       ['amount -50', makeTransfer(sessionId, 2, ts, { amount: -50 })],
       ['amount 99.5', makeTransfer(sessionId, 2, ts, { amount: 99.5 })],

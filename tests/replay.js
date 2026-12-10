@@ -104,25 +104,27 @@ export function assertDeliveryResponse(actualStatus, actualBody, rawText, delive
   }
 
   if (Object.hasOwn(expected, 'facts')) {
+    const expectEmptyFacts = Object.keys(expected.facts).length === 0;
+    const actualFacts = expectEmptyFacts && actualBody.facts === undefined ? {} : actualBody.facts;
     assert.ok(
-      actualBody.facts && typeof actualBody.facts === 'object' && !Array.isArray(actualBody.facts),
+      actualFacts && typeof actualFacts === 'object' && !Array.isArray(actualFacts),
       `${label}: expected facts object, got ${JSON.stringify(actualBody.facts)}`
     );
 
-    for (const k of Object.keys(actualBody.facts)) {
+    for (const k of Object.keys(actualFacts)) {
       assert.ok(!k.startsWith('event.'), `${label}.facts: must not echo event.* field "${k}"`);
     }
 
     for (const [k, v] of Object.entries(expected.facts)) {
       assert.ok(
-        Object.hasOwn(actualBody.facts, k),
-        `${label}.facts: missing expected key "${k}" (got keys: ${Object.keys(actualBody.facts).join(', ')})`
+        Object.hasOwn(actualFacts, k),
+        `${label}.facts: missing expected key "${k}" (got keys: ${Object.keys(actualFacts).join(', ')})`
       );
-      checkValueEqual(actualBody.facts[k], v, `${label}.facts["${k}"]`);
+      checkValueEqual(actualFacts[k], v, `${label}.facts["${k}"]`);
     }
 
     if (delivery.exact_facts_keys !== false) {
-      const actualKeys = Object.keys(actualBody.facts).sort();
+      const actualKeys = Object.keys(actualFacts).sort();
       const expectedKeys = Object.keys(expected.facts).sort();
       assert.deepStrictEqual(
         actualKeys,

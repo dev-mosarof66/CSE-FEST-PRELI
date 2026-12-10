@@ -120,6 +120,32 @@ describe('All 14 Event Types Validation Matrix & Edge Fields', () => {
         { session_id: sid, seq: 2, type: 'RULES_UPDATE', ts, received_at: ts },
         'MISSING_FIELD',
       ],
+      [
+        'SESSION_START missing config.accounts',
+        (() => {
+          const ev = makeSessionStart(uid('NOCONFACC'));
+          delete ev.config.accounts;
+          return ev;
+        })(),
+        'MISSING_FIELD',
+      ],
+      [
+        'SESSION_START negative hold_capacity_per_hour',
+        makeSessionStart(uid('BADCAP'), { hold_capacity_per_hour: -1 }),
+        'INVALID_FIELD',
+      ],
+      [
+        'SESSION_START string gap_timeout_ms',
+        makeSessionStart(uid('BADGAP'), { gap_timeout_ms: '1500' }),
+        'INVALID_FIELD',
+      ],
+      [
+        'SESSION_START negative account balance',
+        makeSessionStart(uid('BADBAL'), {
+          accounts: [{ account_id: 'A-1', customer_id: 'C-1', balance: -100 }],
+        }),
+        'INVALID_FIELD',
+      ],
     ];
 
     for (const [label, payload, expectedErr] of invalidCases) {
@@ -235,6 +261,58 @@ describe('Out-of-Order Buffering & Cascading Gap Timeouts', () => {
     });
     assert.equal(rVerdict.status, 200);
     assert.equal(rVerdict.body.decision, 'ACK');
+  });
+
+  it('Duplicate with re-ordered JSON keys (canonical deep-equal) returns cached 200 without PAYLOAD_MISMATCH', async () => {
+    const sid = await startSession();
+    const first = {
+      session_id: sid,
+      seq: 2,
+      type: 'SALARY_CREDIT',
+      ts: '2026-12-10T22:01:00+06:00',
+      received_at: '2026-12-10T22:01:00+06:00',
+      customer: {
+        id: 'C-100',
+        segment: 'SALARIED',
+        age_band: '26-35',
+        account_age_days: 365,
+        last_active_days: 1,
+        avg_monthly_out: 30000,
+        home_geo: 'Dhaka',
+      },
+      account_id: 'A-100',
+      amount: 5000,
+      source: 'Acme',
+    };
+
+    const r1 = await postDecide(server.baseUrl, first);
+    assert.equal(r1.status, 200);
+    assert.equal(r1.body.decision, 'APPROVE');
+    assert.equal(r1.body.balance_after, 105000);
+
+    const reordered = {
+      source: 'Acme',
+      amount: 5000,
+      account_id: 'A-100',
+      customer: {
+        home_geo: 'Dhaka',
+        avg_monthly_out: 30000,
+        last_active_days: 1,
+        account_age_days: 365,
+        age_band: '26-35',
+        segment: 'SALARIED',
+        id: 'C-100',
+      },
+      received_at: '2026-12-10T22:01:09+06:00',
+      ts: '2026-12-10T22:01:00+06:00',
+      type: 'SALARY_CREDIT',
+      seq: 2,
+      session_id: sid,
+    };
+
+    const r2 = await postDecide(server.baseUrl, reordered);
+    assert.equal(r2.status, 200);
+    assert.deepStrictEqual(r2.body, r1.body);
   });
 });
 

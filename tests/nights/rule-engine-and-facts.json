@@ -287,25 +287,25 @@
               "id": "R-FACTS-1",
               "priority": 10,
               "enabled": true,
-              "text": "If all of these are met: what the customer could still spend from this account just before this event is 50000 Taka or more, the hour a clock in Dhaka showed when this event happened is 22, whether the location where this event was made is exactly the customer's usual city or district is false, and the amount as a floor percentage of the customer's average monthly outgoing amount (with at least 1 as denominator) is 30 or more, then hold it for the analysts as an account takeover, and keep checking the rest."
+              "text": "If all of these are met: what the customer could still spend from the account just before this event is 50000 Taka or more, the hour a clock in Dhaka showed when the event happened is 22, whether the place where this event was made is exactly the customer's usual city or district equals false, and the amount as a whole percentage of the customer's average monthly outgoing amount is 30 or more, then hold it for the analysts as an account takeover, and keep checking the rest."
             },
             {
               "id": "R-FACTS-2",
               "priority": 20,
               "enabled": true,
-              "text": "If all of these are met: how many days ago, counted on a calendar in Dhaka, the customer first paid this payee is 7 or less, the full minutes that had passed since this customer last added this payee as a beneficiary is 20 or less, the whole minutes rounded down from the latest earlier device change of the same customer to this event is 30 or less, and the new device after the change of the latest earlier device change of the same customer is equal to \"D-2\", then hold it for the analysts as an account takeover, and keep checking the rest."
+              "text": "If all of these are met: how many days ago, counted on a calendar in Dhaka, the customer first paid this payee is 7 or less, the full minutes since this customer last added this payee as a beneficiary is 20 or less, the whole minutes since the latest earlier device change of the same customer is 30 or less, and the new device of the latest earlier device change of the same customer equals \"D-2\", then hold it for the analysts as an account takeover, and keep checking the rest."
             },
             {
               "id": "R-FACTS-3",
               "priority": 30,
               "enabled": true,
-              "text": "If all of these are met: the reset method of the latest earlier password reset of the same customer is equal to \"SMS_OTP\", the whole minutes rounded down from the latest earlier successful login of the same customer to this event is 20 or less, the memo of the latest earlier transfer or MFS cash-out of the same account contains any of these, ignoring case: \"urgent\", and the number of earlier outgoing payments (transfers, MFS cash-outs, card payments or bill payments) of the same account in the 10 minutes before this event is 1 or more, then hold it for the analysts as a social engineering scam, and keep checking the rest."
+              "text": "If all of these are met: the method of the latest earlier password reset of the same customer equals \"SMS_OTP\", the whole minutes since the latest earlier successful login of the same customer is 20 or less, the memo of the latest earlier transfer or MFS cash-out of the same account contains any of these, ignoring case: \"urgent\", and the number of outgoing payments (transfers, MFS cash-outs, card payments or bill payments) of the same account in the 10 minutes before this event is 1 or more, then hold it for the analysts as a social engineering scam, and keep checking the rest."
             },
             {
               "id": "R-FACTS-4",
               "priority": 40,
               "enabled": true,
-              "text": "If both the sum of the amounts of earlier outgoing payments (transfers, MFS cash-outs, card payments or bill payments) of the same account in the 30 minutes before this event (without counting the current event) is 12000 Taka or more and the sum of the amounts of outgoing payments (transfers, MFS cash-outs, card payments or bill payments) of the same account in the 30 minutes before this event including the current event is 25000 Taka or more, then hold it for the analysts as mule activity, and don't check any further rules."
+              "text": "If both the sum of the amounts of outgoing payments (transfers, MFS cash-outs, card payments or bill payments) of the same account in the 30 minutes before this event where the current event does not count is 12000 Taka or more and the sum of the amounts of outgoing payments (transfers, MFS cash-outs, card payments or bill payments) of the same account in the 30 minutes before this event where the current event also counts is 25000 Taka or more, then hold it for the analysts as mule activity, and don't check any further rules."
             }
           ]
         }

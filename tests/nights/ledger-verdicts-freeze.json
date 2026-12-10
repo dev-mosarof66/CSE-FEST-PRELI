@@ -33,7 +33,7 @@
                 "id": "R-HOLD-INT",
                 "priority": 10,
                 "enabled": true,
-                "text": "If both the transfer rail is equal to \"INTERNAL\" and the amount is 20000 Taka or more, hold it for the analysts as mule activity, and don't check any further rules."
+                "text": "If both the transfer rail is \"INTERNAL\" and the amount is 20000 Taka or more, hold it for the analysts as mule activity, and don't check any further rules."
               }
             ]
           }
