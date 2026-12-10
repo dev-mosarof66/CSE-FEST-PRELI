@@ -1,0 +1,20 @@
+#!/usr/bin/env node
+// Shared secret guard for every teammate (any editor/AI tool).
+// Enable once per clone: git config core.hooksPath .githooks  (npm install does it via "prepare")
+const { execSync } = require("child_process");
+const sh = (c) => execSync(c, { encoding: "utf8" });
+const files = sh("git diff --cached --name-only --diff-filter=ACMR").split(/\r?\n/).filter(Boolean);
+const envFiles = files.filter((f) => /(^|\/)\.env(\.(?!example$)[\w.-]+)?$/.test(f));
+const fail = (m) => { console.error("\n[pre-commit] BLOCKED: " + m + "\n"); process.exit(1); };
+if (envFiles.length) fail(`env file staged: ${envFiles.join(", ")}\n  fix: git rm --cached ${envFiles.join(" ")}`);
+const added = sh("git diff --cached -U0").split(/\r?\n/).filter((l) => l.startsWith("+") && !l.startsWith("+++")).join("\n");
+const checks = [
+  [/sk-ant-[A-Za-z0-9_-]{10,}/, "Anthropic API key"],
+  [/sk-[A-Za-z0-9]{32,}/, "API key (sk-...)"],
+  [/AIza[0-9A-Za-z_-]{35}/, "Google/Gemini API key"],
+  [/AKIA[0-9A-Z]{16}/, "AWS access key id"],
+  [/AWS_SECRET_ACCESS_KEY\s*[=:]\s*['"]?[A-Za-z0-9\/+_-]{16,}/, "storage secret key"],
+  [/postgres(ql)?:\/\/[^\s:'"]+:[^\s@'"]+@/, "Postgres URL with password"],
+  [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, "private key"],
+];
+for (const [re, name] of checks) if (re.test(added)) fail(`staged changes contain a ${name}. Move it to .env / process.env.`);

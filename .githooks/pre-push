@@ -1,0 +1,17 @@
+#!/usr/bin/env node
+// Shared rule: never push straight to main. Push a feature branch, then open a PR into main.
+// Only exception: the very first push that creates main on an empty repo.
+const lines = require("fs").readFileSync(0, "utf8").split(/\r?\n/).filter(Boolean);
+const ZERO = /^0+$/;
+for (const line of lines) {
+  const [localRef, localSha, remoteRef, remoteSha] = line.split(" ");
+  if (remoteRef !== "refs/heads/main") continue;
+  if (ZERO.test(remoteSha)) continue;                        // first push creating main: allowed
+  const why = ZERO.test(localSha) ? "deleting main" : "pushing directly to main";
+  console.error(`\n[pre-push] BLOCKED: ${why}.
+  Do this instead:
+    git checkout -b feat/<what-you-did>
+    git push -u origin feat/<what-you-did>
+    gh pr create --base main --fill     (or open the PR link GitHub prints)\n`);
+  process.exit(1);
+}
