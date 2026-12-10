@@ -8,6 +8,7 @@
 //                          -> parseLeaf (resolveFact + parseOp) for each leaf.
 
 import { FEATURE_SPECS } from './keywords.js';
+import { geminiCompile, geminiEnabled } from './gemini.js';
 
 // =============================================================================
 // Outcome
@@ -745,7 +746,7 @@ function compileRule(rule) {
 const cache = new Map(); // rule text -> compiled {when, then, stop} (pure function of text)
 
 /** @returns {Promise<{ok:true, rules:object[], default:object} | {ok:false}>} */
-export async function compileRuleset(ruleset) {
+export async function compileDeterministic(ruleset) {
   if (!ruleset || typeof ruleset !== 'object' || !Array.isArray(ruleset.rules)) return { ok: false };
   const out = [];
   for (const r of ruleset.rules) {
@@ -765,6 +766,38 @@ export async function compileRuleset(ruleset) {
     rules: out,
     default: { decision: d.decision ?? 'APPROVE', reason: d.reason ?? 'NONE' },
   };
+}
+
+/**
+ * Compile a ruleset: Gemini first (better on unseen wording), the deterministic parser as the
+ * fallback (no key, quota exhausted, timeout, invalid answer). {ok:false} (422) only when both fail.
+ * Set COMPILER=deterministic to skip Gemini.
+ * @returns {Promise<{ok:true, rules:object[], default:object} | {ok:false}>}
+ */
+export async function compileRuleset(ruleset) {
+  if (!ruleset || typeof ruleset !== 'object' || !Array.isArray(ruleset.rules)) return { ok: false };
+  const det = await compileDeterministic(ruleset);
+  if (process.env.COMPILER === 'deterministic' || !geminiEnabled()) return det;
+  let g;
+  try { g = await geminiCompile(ruleset); } catch { g = { ok: false }; }
+  if (!g || !g.ok) {
+    console.warn(`ruleset ${ruleset.version}: gemini unavailable, deterministic ${det.ok ? 'ok' : 'failed'}`);
+    return det;
+  }
+  const byId = new Map(g.rules.map((r) => [r.id, r]));
+  const detById = new Map((det.ok ? det.rules : []).map((r) => [r.id, r]));
+  // A disabled rule is never evaluated; if neither compiler has it, a never-matching placeholder is enough.
+  const NEVER = { when: { any: [] }, then: { decision: 'APPROVE', reason: 'NONE', freeze: false }, stop: false };
+  const rules = ruleset.rules.map((r) => byId.get(r.id) ?? detById.get(r.id) ?? { id: r.id, priority: r.priority, enabled: false, ...NEVER });
+  if (det.ok) {
+    for (const r of ruleset.rules) {
+      if (r.enabled === true && JSON.stringify(byId.get(r.id)?.when) !== JSON.stringify(detById.get(r.id)?.when)) {
+        console.warn(`rule ${r.id}: gemini and deterministic compilers disagree (using gemini)`);
+      }
+    }
+  }
+  const d = ruleset.default && typeof ruleset.default === 'object' ? ruleset.default : {};
+  return { ok: true, rules, default: { decision: d.decision ?? 'APPROVE', reason: d.reason ?? 'NONE' } };
 }
 
 export const _test = { parseOutcome, parseCondition, parseLeaf, resolveFact, parseOp, stripOutcome, splitTop, compileRule };

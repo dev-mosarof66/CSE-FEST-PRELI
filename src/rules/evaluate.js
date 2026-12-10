@@ -68,45 +68,6 @@ function orderRules(rules) {
     .sort((a, b) => (a.priority - b.priority) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
-import { computeFact, evaluationOrder, readKeywords } from './facts.js';
-
-const present = (v) => v !== undefined && v !== null;
-const jsonType = (v) => (v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v);
-const sameType = (a, b) => jsonType(a) === jsonType(b);
-const norm = (s) => s.normalize('NFC').toLowerCase();
-
-export function leaf(op, fact, value) {
-  if (op === 'is_missing') return !present(fact);
-  if (!present(fact)) return false;
-  switch (op) {
-    case 'eq': return sameType(fact, value) && fact === value;
-    case 'neq': return sameType(fact, value) && fact !== value;
-    case 'gt': return typeof fact === 'number' && typeof value === 'number' && fact > value;
-    case 'gte': return typeof fact === 'number' && typeof value === 'number' && fact >= value;
-    case 'lt': return typeof fact === 'number' && typeof value === 'number' && fact < value;
-    case 'lte': return typeof fact === 'number' && typeof value === 'number' && fact <= value;
-    case 'in': return Array.isArray(value) && value.some((x) => sameType(x, fact) && x === fact);
-    case 'not_in': return Array.isArray(value) && !value.some((x) => sameType(x, fact) && x === fact);
-    case 'contains_any': {
-      if (typeof fact !== 'string' || !Array.isArray(value)) return false;
-      const f = norm(fact);
-      return value.some((x) => typeof x === 'string' && f.includes(norm(x)));
-    }
-    default: return false;
-  }
-}
-
-export function evalCond(cond, getFact) {
-  if (!cond || typeof cond !== 'object') return false;
-  if (Array.isArray(cond.all)) return cond.all.every((c) => evalCond(c, getFact));
-  if (Array.isArray(cond.any)) return cond.any.some((c) => evalCond(c, getFact));
-  if ('not' in cond) return !evalCond(cond.not, getFact);
-  if (typeof cond.fact !== 'string') return false;
-  return leaf(cond.op, getFact(cond.fact), cond.value);
-}
-
-const SEVERITY = { APPROVE: 0, HOLD: 1, DECLINE: 2 };
-
 /**
  * @returns {{decision, reason_codes, matched_rules, freeze, facts}}
  */

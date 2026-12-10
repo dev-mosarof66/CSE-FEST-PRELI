@@ -1,7 +1,7 @@
 // Live check of the Gemini compiler on Night 0 rulesets. Run: node --env-file=.env tests/compile.live.js
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { compileRuleset } from '../src/rules/compile.js';
+import { geminiCompile as compileRuleset } from '../src/rules/gemini.js';
 
 const night = JSON.parse(readFileSync(new URL('../fixtures/night0.json', import.meta.url), 'utf8'));
 const R1 = night.deliveries[0].event.config.rules;
