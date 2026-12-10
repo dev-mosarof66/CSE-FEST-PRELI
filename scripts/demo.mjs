@@ -1,5 +1,5 @@
 // Demo walkthrough for the video: sends real requests to the deployed API and prints each answer.
-//   node scripts/demo.mjs            press Enter to move to the next step
+//   node scripts/demo.mjs            interactive: shows the next step, Enter sends it, q quits
 //   AUTO=1 node scripts/demo.mjs     no pauses (use once before recording to warm the API)
 //   BASE_URL=http://localhost:3000 node scripts/demo.mjs
 import { readFileSync } from 'node:fs';
@@ -12,11 +12,27 @@ const session = 'S-DEMO-' + Date.now();
 const events = night.deliveries.map((d) => ({ ...d.event, session_id: session }));
 
 const rl = createInterface({ input: process.stdin, output: process.stdout });
-const pause = () => (AUTO ? Promise.resolve() : new Promise((r) => rl.question('\n[Enter] ', r)));
+let inputClosed = false;
+rl.on('close', () => { inputClosed = true; });
+// Interactive prompt: names the next step, Enter sends it, q quits.
+const pause = (next) => {
+  if (AUTO) return Promise.resolve();
+  if (inputClosed) { console.log('\nInput closed. Stopped.'); process.exit(0); }
+  return new Promise((resolve) => {
+    rl.question(`\n>> Next: ${next}\n   Press Enter to send, or q then Enter to quit: `, (answer) => {
+      if (answer.trim().toLowerCase() === 'q') {
+        console.log('Stopped.');
+        rl.close();
+        process.exit(0);
+      }
+      resolve();
+    });
+  });
+};
 const line = '='.repeat(78);
 
 async function step(title, note, method, path, body, show) {
-  await pause();
+  await pause(title);
   console.log(`\n${line}\n${title}\n${line}`);
   if (note) console.log(note + '\n');
   console.log(`> ${method} ${BASE}${path}`);
@@ -50,7 +66,7 @@ await step(
 await step('3. LOGIN: first failed login', 'Not a money event, so the answer is an acknowledgement. The service remembers it.', 'POST', '/decide', login1,
   { ...brief(login1), success: login1.success, device_id: login1.device_id, geo: login1.geo });
 
-await pause();
+await pause('4. SIM_SWAP (seq 4) arrives before the second failed login (seq 3)');
 console.log(`\n${line}\n4. SIM_SWAP (seq 4) arrives before the second failed login (seq 3)\n${line}`);
 console.log('Events can arrive out of order. The service holds seq 4 until seq 3 is in, then answers both in order.');
 {
