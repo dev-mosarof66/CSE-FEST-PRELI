@@ -80,10 +80,9 @@ function onGapTimeout(s) {
   const minBuf = minPendingAbove(s, s.next);
   if (minBuf === Infinity) return;
   // Give up every missing slot below the first buffered seq, then carry on.
-  while (s.next < minBuf && !s.pending.has(s.next)) {
-    s.givenUp.add(s.next);
-    s.next++;
-  }
+  // Jump straight there: nothing is buffered in between, and a seq below `next` with no stored
+  // response is already STALE_SEQ in submit(). (Never loop over the gap: seq is client-chosen and can be huge.)
+  s.next = minBuf;
   pump(s);
 }
 
