@@ -211,3 +211,5 @@ export async function compileRuleset(ruleset) {
     return { ok: false };
   }
 }
+
+export const _test = { parseOutcome, parseCondition, parseLeaf, resolveFact, parseOp, stripOutcome, splitTop, compileRule };
